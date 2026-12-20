@@ -10,6 +10,9 @@
 //     n / st (name, look) are sent only when they change. A player who stops sending presence (standing still, menu, background tab)
 //     simply keeps character, car, pose and ownership as they were: only the connection itself decides who is gone.
 //     {t:'b',k:<objectId>,x,z}                an object was broken at that impact velocity (broadcast to the others, remembered, repaired after 5 min)
+//     {t:'v',to,k:'o'|'a'|'c'|'x',d}          voice chat signalling (offer / answer / ICE candidate / bye), relayed to player `to` as {t:'v',from,k,d}
+//     presence also carries vo (voice chat on) and mk (microphone live)
+//   {t:'i',ice:[...]}                       sent once after joining: the STUN / TURN servers for WebRTC
 //   {t:'ping',n}  ->  {t:'pong',n}   application-level probe used by clients to detect a dead connection quickly
 //   server -> client   (a player never receives its own presence back)
 //     {t:'s', you:<id>, peers:[{id,p}], cars:[{c,o,x,z,h,v,m}]}   FULL state: on join, right after joining, and every 10 s as a safety resync
@@ -34,6 +37,14 @@ const num0=(v,d)=>{const n=+v;return n>0?n:d};
 //   so a quick reconnect (same key) takes everything over seamlessly; after that the car is released (pose kept) and the player removed.
 //   A clean close (close frame, e.g. the player left) is cleaned up immediately.
 const PING_MS=num0(process.env.PING_MS,5000),DEAD_MS=num0(process.env.DEAD_MS,20000),GRACE_MS=num0(process.env.GRACE_MS,5000);
+// ---- Voice chat (WebRTC). Audio NEVER goes through this server: it only relays the small signalling messages (offer / answer / ICE candidates) between two players,
+// and tells each player which STUN / TURN servers to use. STUN_URLS defaults to Google's free public STUN. TURN is optional (needed when two players are behind
+// strict NATs / some mobile carriers): set TURN_URLS plus either TURN_SECRET (coturn "static-auth-secret": short-lived credentials are generated per player)
+// or TURN_USER + TURN_PASS.
+const STUN=(process.env.STUN_URLS||'stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302').split(',').map(x=>x.trim()).filter(Boolean);
+const TURN_URLS=(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(Boolean),TURN_SECRET=process.env.TURN_SECRET||'',TURN_USER=process.env.TURN_USER||'',TURN_PASS=process.env.TURN_PASS||'';
+function iceFor(id){const l=[{urls:STUN}];if(TURN_URLS.length){if(TURN_SECRET){const u=(Math.floor(Date.now()/1000)+6*3600)+':'+id;l.push({urls:TURN_URLS,username:u,credential:crypto.createHmac('sha1',TURN_SECRET).update(u).digest('base64')})}else if(TURN_USER)l.push({urls:TURN_URLS,username:TURN_USER,credential:TURN_PASS})}return l}
+const VK=new Set(['o','a','c','x']);
 // Broken street objects (lamps, signs, bins...): id -> {x,z impact velocity, t}. Told to new players, repaired after REPAIR_MS so the city never ends up destroyed.
 const REPAIR_MS=num0(process.env.REPAIR_MS,300000),BRK_RE=/^[a-z]{1,2}\d{1,4}$/,broken=new Map(),clampv=v=>Math.max(-40,Math.min(40,num(v)));
 const MAX_PLAYERS=64,MAX_CARS=64,FULL_RESYNC_MS=10000,peers=new Map(),cars=new Map(),sentP=new Map(),sentC=new Map();let nid=1,dirty=false,lastFull=0;
@@ -46,7 +57,7 @@ function sendRaw(s,op,data){if(s.destroyed||!s.writable)return;const n=data.leng
 const send=(s,str)=>sendRaw(s,1,Buffer.from(str));
 function parse(peer){const b=peer.buf;if(b.length<2)return null;const op=b[0]&15,masked=b[1]&128;let len=b[1]&127,off=2;
  if(len===126){if(b.length<4)return null;len=b.readUInt16BE(2);off=4}else if(len===127){peer.socket.destroy();return null}
- if(len>4096||!masked){peer.socket.destroy();return null}if(b.length<off+4+len)return null;
+ if(len>12000||!masked){peer.socket.destroy();return null}if(b.length<off+4+len)return null;
  const m=b.slice(off,off+4),data=Buffer.alloc(len);for(let i=0;i<len;i++)data[i]=b[off+4+i]^m[i&3];peer.buf=b.slice(off+4+len);return{op,data}}
 const num=v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e5?Math.round(v*100)/100:0;
 
@@ -64,6 +75,9 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  if(m.t==='h'){hello(peer,m.k);return}
  if(m.t==='b'){const t0=Date.now();if(t0-(peer.b0||0)>1000){peer.b0=t0;peer.bc=0}if(++peer.bc>10)return;const k=m.k;
   if(typeof k==='string'&&BRK_RE.test(k)&&!broken.has(k)&&broken.size<600){const x=clampv(m.x),z=clampv(m.z);broken.set(k,{x,z,t:t0});const msg=JSON.stringify({t:'b',k,x,z});for(const p of peers.values())if(p!==peer&&!p.dead)send(p.socket,msg)}return}
+ if(m.t==='v'){const t1=Date.now();if(t1-(peer.v0||0)>1000){peer.v0=t1;peer.vc=0}if(++peer.vc>150)return;      // voice signalling relay
+  const to=typeof m.to==='string'&&/^p\d+$/.test(m.to)?peers.get(m.to):null;if(!to||to===peer||to.dead||!VK.has(m.k))return;const d=JSON.stringify(m.d===undefined?null:m.d);if(d.length>8000)return;
+  send(to.socket,'{"t":"v","from":"'+peer.id+'","k":"'+m.k+'","d":'+d+'}');return}
  if(m.t==='ping'){if(typeof m.n==='number')send(peer.socket,JSON.stringify({t:'pong',n:m.n}));return}
  if(m.t!=='p'||!m.d||typeof m.d!=='object')return;
  if(now-peer.last<40)return;peer.last=now;const d=m.d;
@@ -73,7 +87,7 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  else if(c){const k=cars.get(c);if(k){k.x=num(d.x);k.z=num(d.z);k.h=num(d.h)}}
  if(d.n!==undefined)peer.n=String(d.n||'Player').replace(/[<>&"]/g,'').slice(0,14);
  if(d.st!==undefined)peer.st=String(d.st||'thobe').replace(/[^a-z]/g,'').slice(0,10);
- const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s)};
+ const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0};
  if(!peer.p||JSON.stringify(peer.p)!==JSON.stringify(np)){peer.p=np;dirty=true}}   // an identical presence changes nothing
 
 // A reconnecting client (same page, new socket) presents the same token: its old session is replaced and its car ownership is handed over.
@@ -112,8 +126,8 @@ server.on('upgrade',(req,socket)=>{const key=req.headers['sec-websocket-key'];if
  const acc=crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+acc+'\r\n\r\n');
  const id='p'+(nid++),peer={id,socket,p:null,pt:0,car:null,k:null,n:'Player',st:'thobe',needFull:true,buf:Buffer.alloc(0),last:0,seen:Date.now()};peers.set(id,peer);
- send(socket,fullMsg(id));
- socket.on('data',d=>{peer.seen=Date.now();peer.buf=Buffer.concat([peer.buf,d]);if(peer.buf.length>16384){socket.destroy();return}let f;while((f=parse(peer))){if(f.op===8){peer.graceful=true;socket.end();return}if(f.op===9){sendRaw(socket,10,f.data);continue}if(f.op===1)onMsg(peer,f.data.toString('utf8'))}});
+ send(socket,fullMsg(id));send(socket,JSON.stringify({t:'i',ice:iceFor(id)}));
+ socket.on('data',d=>{peer.seen=Date.now();peer.buf=Buffer.concat([peer.buf,d]);if(peer.buf.length>40000){socket.destroy();return}let f;while((f=parse(peer))){if(f.op===8){peer.graceful=true;socket.end();return}if(f.op===9){sendRaw(socket,10,f.data);continue}if(f.op===1)onMsg(peer,f.data.toString('utf8'))}});
  const drop=()=>{if(peers.get(id)!==peer||peer.dead)return;
   if(peer.graceful){carRelease(peer,null);peers.delete(id);dirty=true}   // clean leave: free the car now
   else peer.dead=Date.now()};                                            // lost connection: keep everything for GRACE_MS (quick reconnect = seamless)

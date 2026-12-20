@@ -8,12 +8,12 @@ const CARMAP=new Map();function regCar(c,id){c.cid=id;CARMAP.set(id,c);if(DOORSP
 // v26: hinged driver door (+x side, the side the player has always entered from). Surface x of each body was measured on the real meshes.
 const DOORSPEC={c0:{xs:1.02,cx:.81},c1:{xs:1.02,cx:.81},c2:{xs:1.02,cx:.81},c3:{xs:1.02,cx:.81},c4:{xs:1.02,cx:.81},tk1:{xs:.9,cx:.9},sd1:{xs:.93,cx:.77}},DDEF={xs:.95,cx:.8,zh:.7,len:1.3,y0:.4,h:.64},DOOR_ANG=1.15,ANIMK=1.25;
 let DGL=null,DCH=null;
-function addDoor(c,sp0){const sp=Object.assign({},DDEF,sp0);if(!DGL){DGL=new THREE.MeshStandardMaterial({color:0x0d1620,metalness:.9,roughness:.08});DCH=new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:1,roughness:.2})}
+function addDoor(c,sp0){const sp=Object.assign({},DDEF,sp0);if(!DGL){DGL=new THREE.MeshStandardMaterial({color:0x16293d,metalness:.3,roughness:.12});DCH=new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:.3,roughness:.35})}
 const pv=new THREE.Group();pv.position.set(sp.xs+.012,0,sp.zh);const pm=c.paintM||new THREE.MeshStandardMaterial({color:0x888888});
 const pan=new THREE.Mesh(new THREE.BoxGeometry(.05,sp.h,sp.len),pm);pan.position.set(.025,sp.y0+sp.h/2,-sp.len/2);pan.castShadow=true;
-const gl=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,sp.len-.22),DGL);gl.position.set(-(sp.xs-sp.cx)+.02,sp.y0+sp.h+.26,-sp.len/2+.02);
+const gg=new THREE.Group();gg.position.set(.02,sp.y0+sp.h,-sp.len/2+.02);gg.rotation.z=Math.asin(Math.min(.9,(sp.xs-sp.cx)/.46));const gl=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,sp.len-.22),DGL);gl.position.y=.23;gg.add(gl);
 const hd=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,.22),DCH);hd.position.set(.065,sp.y0+sp.h-.08,-sp.len+.25);
-pv.add(pan,gl,hd);c.add(pv);c.door={pv,ang:0,tgt:0,sp,stamp:-9}}
+pv.add(pan,gg,hd);c.add(pv);c.door={pv,ang:0,tgt:0,sp,stamp:-9}}
 function dspec(c){const sp=Object.assign({},DDEF,c.door?c.door.sp:{});return sp}
 function setDoor(c,k){if(c.door){c.door.tgt=k*DOOR_ANG;c.door.stamp=T}}
 function doorUpd(dt){for(const c of cars){const d=c.door;if(!d)continue;if(d.tgt>0&&T-d.stamp>.3)d.tgt=0;   // nobody holds it open (animation aborted / denied): it closes by itself
@@ -91,11 +91,11 @@ const boxes=[],circs=[],PARKS=[],BRK=[];
 seedRS(24024);function wtex(tint){const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');x.fillStyle=tint;x.fillRect(0,0,64,128);
 for(let i=0;i<8;i++)for(let j=0;j<16;j++){x.fillStyle=RS()<.35?'#ffd27a':'#26384d';x.fillRect(i*8+2,j*8+2,4,5)}
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
-const bt=['#e0c9a3','#cdb08a','#efe0c0'].map(wtex);
+const bt=['#e0c9a3','#cdb08a','#efe0c0'].map(wtex),BMAT=[],TREEMAT={};
 seedRS(24024);for(let gx=-3;gx<=3;gx++)for(let gz=-3;gz<=3;gz++){if(!gx||!gz||(gx==-2&&gz==-1)||(gx==3&&gz==-1))continue;if(RS()<.25){PARKS.push([gx*34,gz*34]);continue}
 const w=14+RS()*8,d=14+RS()*8,h=(Math.abs(gx)<2&&Math.abs(gz)<2?40+RS()*50:12+RS()*34),x=gx*34+(RS()-.5)*8,z=gz*34+(RS()-.5)*8;
-const t=bt[(RS()*3)|0].clone();t.needsUpdate=true;t.repeat.set(w/9,h/14);
-const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12,roughness:.7}));
+const ti=(RS()*3)|0,t=bt[ti],bgeo=new THREE.BoxGeometry(w,h,d);{const uv=bgeo.attributes.uv,rx=w/9,ry=h/14;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*rx,uv.getY(i)*ry)}   // v26.1: tiling baked into the UVs, texture shared
+const bmt=new THREE.MeshStandardMaterial({map:t,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12,roughness:.7});BMAT.push({m:bmt,ti});const b=new THREE.Mesh(bgeo,bmt);
 b.position.set(x,h/2,z);b.castShadow=b.receiveShadow=true;scene.add(b);
 const top=new THREE.Mesh(new THREE.BoxGeometry(w+1,1,d+1),new THREE.MeshStandardMaterial({color:0x8a6a48}));top.position.set(x,h+.5,z);scene.add(top);
 boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});if(RS()<.55){const nz=new THREE.Mesh(new THREE.BoxGeometry(w+.3,.5,d+.3),new THREE.MeshBasicMaterial({color:[0xff3b6b,0x35e0ff,0xffc83b,0x7dff6a][(RS()*4)|0]}));nz.position.set(x,h*.35,z);scene.add(nz)}const ac=new THREE.Mesh(new THREE.BoxGeometry(3,1.6,3),M(0x777777));ac.position.set(x+(RS()-.5)*w*.4,h+1.8,z+(RS()-.5)*d*.4);ac.castShadow=true;scene.add(ac);{const pr=new THREE.Mesh(new THREE.BoxGeometry(w+.6,.9,d+.6),M(0x9a8466));pr.position.set(x,h+.45,z);scene.add(pr);const sf=new THREE.Mesh(new THREE.BoxGeometry(w+.15,3.2,d+.15),M(0x2b2f36,{metalness:.4,roughness:.5}));sf.position.set(x,1.6,z);scene.add(sf);if(RS()<.35){const h2=6+RS()*10,t2=new THREE.Mesh(new THREE.BoxGeometry(w*.6,h2,d*.6),M(0xd8c8a8));t2.position.set(x,h+h2/2+.9,z);t2.castShadow=true;scene.add(t2)}}}
@@ -610,6 +610,18 @@ let ROOM=null,ME='',PEERS=[],lastPS=0,pf=0,pn=0,pr=Math.min(devicePixelRatio,2);
 const RP=new Map(),plEl=document.getElementById('pl'),nmEl=document.getElementById('nm'),nmi=document.getElementById('nmi');
 function perf(dt){pf+=dt;pn++;if(pn>=45){const a=pf/pn;pf=0;pn=0;let n=pr;if(a>.045)n=Math.max(1,pr-.25);else if(a<.03)n=Math.min(Math.min(devicePixelRatio,2),pr+.25);if(n!==pr){pr=n;ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight)}}}
 function walk2(c,sp,t){const m=sp>.4,f=sp>7.5?15:9,a=Math.min(1,sp/5.5)*(sp>7.5?1.15:.8),s=m?Math.sin(t*f)*a:0;c.legs[0].rotation.x=s;c.legs[1].rotation.x=-s;c.arms[0].rotation.x=m?-s*.9:Math.sin(t*1.6)*.04;c.arms[1].rotation.x=m?s*.9:-Math.sin(t*1.6)*.04;c.position.y+=m?Math.abs(Math.sin(t*f))*.06*Math.min(1,sp/5.5):0;c.rotation.order='YXZ';c.rotation.x=m?(sp>7.5?.16:.05):0;c.rotation.z=m?Math.sin(t*f)*.03:0}
+// v26.1: name tags never overlap. Tags that would collide on screen are stacked upwards (the nearest player keeps the base height),
+// tags fade with distance, vanish beyond 110 m, and a tag right next to the camera is capped at about 1/3 of the screen height. Purely visual.
+const _tv=new THREE.Vector3(),_tr=[];let tgN=0;
+function tagsUpd(){if(++tgN%2)return;_tr.length=0;const W_=innerWidth,H_=innerHeight,th=Math.tan(cam.fov*PI/360);
+ const add=(g,base,tg)=>{if(!g||!tg||!g.visible)return;g.getWorldPosition(_tv);_tv.y+=base*g.scale.y;const dx=_tv.x-cam.position.x,dy=_tv.y-cam.position.y,dz=_tv.z-cam.position.z,d=Math.hypot(dx,dy,dz);
+  if(d>110){tg.visible=false;return}tg.visible=true;tg.material.opacity=d>55?Math.max(.25,1-(d-55)/55):1;
+  _tv.project(cam);if(_tv.z>1){tg.visible=false;return}const ppm=H_/(2*d*th),f=Math.max(.3,Math.min(1,H_*.34/(4.8*g.scale.x*ppm)));tg.scale.set(4.8*f,1.2*f,1);
+  _tr.push({tg,base,d:g===P?-1:d,x:(_tv.x*.5+.5)*W_,y:(.5-_tv.y*.5)*H_,w:4.8*f*g.scale.x*ppm,h:1.2*f*g.scale.y*ppm})};
+ add(P,3.05,P.tg);for(const e of RP.values())add(e.g,3.3,e.tg);
+ _tr.sort((a,b)=>a.d-b.d);const placed=[];
+ for(const r of _tr){let k=0;while(k<5&&placed.some(q=>Math.abs(q.x-r.x)<(q.w+r.w)*.45&&Math.abs(q.y-(r.y-k*r.h*1.08))<(q.h+r.h)*.48))k++;
+  r.tg.position.y+=(r.base+k*1.3-r.tg.position.y)*.35;placed.push({x:r.x,y:r.y-k*r.h*1.08,w:r.w,h:r.h})}}
 function nameTag(n){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(20,14,8,.72)';x.beginPath();x.rect(4,6,248,46);x.fill();x.fillStyle='#ffe2a8';let f=34;do{x.font='bold '+f+'px system-ui,Tahoma,sans-serif'}while(x.measureText(n).width>232&&(f-=2)>14);x.textAlign='center';x.textBaseline='middle';x.fillText(n,128,30);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false}));s.scale.set(4.8,1.2,1);s.position.y=3.3;s.renderOrder=10;return s}
 let prevCar=null;
 function sendPres(t){if(!ROOM||!ME||t-lastPS<.15)return;lastPS=t;const c=car,o=c||P,cid=c&&c.cid&&!c.nogo?c.cid:null;
@@ -651,7 +663,7 @@ else if(cr&&!cr.nogo){cr.position.set(e.x,H(e.x,e.z),e.z);cr.rotation.y=e.h;cr.h
 else{if(ea&&ea.m===2){const o=xPose(ea.car,ea.t);applyPose(e.g,ea.car,o);setDoor(ea.car,o.door);if((o.done&&(!ea.car.door||ea.car.door.ang<.08))||ea.t>3.5){e.ea=null;e.g.scale.setScalar(.65)}}
  else{e.g.visible=true;e.g.position.set(e.x,H(e.x,e.z),e.z);e.g.rotation.y=e.h;walk2(e.g,q.s||0,T+e.x);if(ea)e.ea=null}}}
 for(const[id,e]of RP)if(!seen.has(id)){scene.remove(e.g);RP.delete(id)}
-plEl.style.display=names.length?'block':'none';plEl.textContent='👥 '+names.join('، ')}
+plEl.style.display=names.length?'block':'none';plEl.textContent='👥 '+names.join('، ');tagsUpd();VOICE.tick(dt)}
 try{nmi.value=localStorage.getItem('pname')||''}catch(e){}
 function goName(){const v=(nmi.value||'').trim().slice(0,14)||'لاعب';ME=v;try{localStorage.setItem('pname',v)}catch(e){}nmEl.style.display='none';try{localStorage.setItem('pstyle',window.PSTYLE)}catch(e){}restyle(P,window.PSTYLE);if(P.tg)P.remove(P.tg);P.tg=nameTag(v);P.tg.position.y=3.05;P.add(P.tg);startRoom();if(AC&&AC.resume)AC.resume()}
 document.getElementById('nmg').addEventListener('click',goName);nmi.addEventListener('keydown',e=>{if(e.key==='Enter')goName()});
@@ -799,7 +811,7 @@ function addTree(x,z,k,sc){(k==='p'?TP:k==='a'?TA:TB).push([x,z,k,sc,RS()*6.28])
 for(let u=-112;u<=112;u+=14){if(Math.abs(u)<14)continue;for(const s of[-1,1])for(const[x,z]of[[u,s*13.5],[s*13.5,u]]){if(!free(x,z,2.5))continue;addTree(x,z,(((u/14)|0)+s)%2?'p':'b',.9+RS()*.3)}}
 {const gm=M(0x4f8a3c,{roughness:1});for(const[cx,cz]of PARKS){const gr=new THREE.Mesh(new THREE.CircleGeometry(13,24),gm);gr.rotation.x=-PI/2;gr.position.set(cx,.05,cz);gr.receiveShadow=true;scene.add(gr);for(let i=0;i<7;i++){const a=RS()*6.28,r=3+RS()*8;addTree(cx+Math.cos(a)*r,cz+Math.sin(a)*r,RS()<.35?'p':'b',.9+RS()*.5)}}}
 for(let i=0,n=0;n<70&&i<600;i++){const a=RS()*PI*2,r=190+RS()*120,x=Math.cos(a)*r,z=Math.sin(a)*r;if(!free(x,z,3))continue;n++;addTree(x,z,RS()<.2?'p':'b',.9+RS()*.6)}
-{const lm=M(0xffffff,{roughness:.9}),tm=M(0x6a4a2c,{roughness:1}),fr=M(0xffffff,{roughness:.8,side:THREE.DoubleSide});
+{const lm=M(0xffffff,{roughness:.9}),tm=M(0x6a4a2c,{roughness:1}),fr=M(0xffffff,{roughness:.8,side:THREE.DoubleSide});TREEMAT.lm=lm;TREEMAT.tm=tm;TREEMAT.fr=fr;
 const bg=new THREE.CylinderGeometry(.22,.4,3.4,7);bg.translate(0,1.7,0);const c1=new THREE.IcosahedronGeometry(2.5,1);c1.scale(1,.85,1);c1.translate(0,4.8,0);const c2=new THREE.IcosahedronGeometry(1.8,1);c2.translate(1.7,4.1,.7);const c3=new THREE.IcosahedronGeometry(1.9,1);c3.translate(-1.6,4.2,-.6);
 const pt=new THREE.CylinderGeometry(.2,.32,7,8);pt.translate(0,3.5,0);const pf=palmFronds();pf.translate(0,7,0);
 const at=new THREE.CylinderGeometry(.2,.35,3.6,7);at.translate(0,1.8,0);const a1=new THREE.SphereGeometry(3.4,12,7);a1.scale(1,.32,1);a1.translate(0,4.3,0);const a2=new THREE.SphereGeometry(2.2,10,6);a2.scale(1,.3,1);a2.translate(1.8,3.8,1);
@@ -868,20 +880,20 @@ const fail=()=>{WSCONN=0;res(false)};
 ws.onopen=()=>{ok=true;clearTimeout(to);WSCONN=0;{const _s=ws.send.bind(ws);ws.send=d=>{NETB.tx+=d.length;return _s(d)}}WSX=ws;WSTRY=0;NETMODE=1;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();LASTSTATIC='';LASTSIG='';LASTSENT=0;ws.send(JSON.stringify({t:'h',k:NETKEY}));
 ROOM={presence:o=>{const nop={catch(){}};if(ws.readyState!==1)return nop;const now=performance.now(),m=Object.assign({},o),stat=o.n+'|'+o.st;
 if(stat===LASTSTATIC){delete m.n;delete m.st}                       // name + look are sent only when they change
-const sig=m.x+','+m.z+','+m.h+','+m.s+','+m.c;
+m.vo=VOICE.vo;m.mk=VOICE.mk;const sig=m.x+','+m.z+','+m.h+','+m.s+','+m.c+','+m.vo+','+m.mk;
 if(!m.pk&&stat===LASTSTATIC&&sig===LASTSIG&&now-LASTSENT<5000)return nop;   // nothing changed: only a slow 5 s refresh. Liveness is NOT decided by this: the server uses the real connection (ping/pong)
 LASTSTATIC=stat;LASTSIG=sig;LASTSENT=now;ws.send(JSON.stringify({t:'p',d:m}));return nop}};res(true)};
 ws.onmessage=e=>{try{NETB.rx+=e.data.length;const m=JSON.parse(e.data);if(WSX!==ws)return;
-if(m.t==='s')netApplyFull(m);else if(m.t==='u')netApplyDelta(m);else if(m.t==='pong'){PONGN=Math.max(PONGN,m.n|0);if(PINGAT[m.n]){NETRTT=Math.round(performance.now()-PINGAT[m.n]);delete PINGAT[m.n]}}else if(m.t==='b')brkRemote(m.k,m.x,m.z,false);else if(m.t==='r'){for(const id of m.k||[])brkRepair(id)}
+if(m.t==='s')netApplyFull(m);else if(m.t==='u')netApplyDelta(m);else if(m.t==='v')VOICE.signal(m);else if(m.t==='i')VOICE.setIce(m.ice);else if(m.t==='pong'){PONGN=Math.max(PONGN,m.n|0);if(PINGAT[m.n]){NETRTT=Math.round(performance.now()-PINGAT[m.n]);delete PINGAT[m.n]}}else if(m.t==='b')brkRemote(m.k,m.x,m.z,false);else if(m.t==='r'){for(const id of m.k||[])brkRepair(id)}
 else if(m.t==='d')onDeny(m.c,m.o);
 else if(m.t==='k'){NETMODE=0;const k=document.createElement('div');k.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#a33;color:#fff;padding:8px 14px;border-radius:8px;z-index:99;font:14px system-ui';k.textContent='\u26a0 \u062a\u0645 \u0641\u062a\u062d \u0627\u0644\u0644\u0639\u0628\u0629 \u0641\u064a \u0646\u0627\u0641\u0630\u0629 \u0623\u062e\u0631\u0649';document.body.appendChild(k)}}catch(_){}};
 ws.onerror=()=>{if(!ok){clearTimeout(to);fail()}};
-ws.onclose=()=>{clearTimeout(to);if(!ok)fail();if(WSX===ws){WSX=null;ROOM=null;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();window.NETN=0}if(NETMODE&&!WSX)wsReconnect()}}catch(e){WSCONN=0;res(false)}})}
+ws.onclose=()=>{clearTimeout(to);if(!ok)fail();if(WSX===ws){WSX=null;ROOM=null;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();window.NETN=0;VOICE.reset('disconnect')}if(NETMODE&&!WSX)wsReconnect()}}catch(e){WSCONN=0;res(false)}})}
 function wsReconnect(){if(WSR)return;WSR=setTimeout(async()=>{WSR=0;if(WSX||WSCONN||!NETMODE)return;const ok=await startWS();if(!ok)wsReconnect()},Math.min(10000,1000*Math.pow(2,WSTRY++)))}
-addEventListener('pagehide',()=>{try{if(WSX)WSX.close(1000)}catch(e){}});
+addEventListener('pagehide',()=>{try{VOICE.reset('leave')}catch(e){}try{if(WSX)WSX.close(1000)}catch(e){}});
 // v25c: connection watchdog. The server decides who is gone from the real connection (ping/pong); the client uses its own probe to notice a dead link quickly
 // (Wi-Fi/cell switch, phone woke up, battery saver). No answer in 5 s => drop that socket at once and reconnect (the server hands the old session over by key).
-function wsDrop(ws){if(WSX!==ws)return;WSX=null;ROOM=null;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();window.NETN=0;try{ws.close()}catch(e){}if(NETMODE)wsReconnect()}
+function wsDrop(ws){if(WSX!==ws)return;VOICE.reset('disconnect');WSX=null;ROOM=null;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();window.NETN=0;try{ws.close()}catch(e){}if(NETMODE)wsReconnect()}
 function wsProbe(){const ws=WSX;if(!ws||ws.readyState!==1)return;const n=++PINGN;PINGAT[n]=performance.now();try{ws.send(JSON.stringify({t:'ping',n}))}catch(e){wsDrop(ws);return}
 setTimeout(()=>{if(WSX===ws&&PONGN<n)wsDrop(ws)},5000)}
 function wsResume(){if(!NETMODE)return;if(!WSX&&!WSCONN)wsReconnect();else wsProbe()}
@@ -995,9 +1007,10 @@ SP2.innerHTML=`<div id="tpn"><div class="th">⚙ الإعدادات</div>
 <div class="tr"><div><b>تنعيم الحواف</b><div class="td">${aaRestart?'<span style="color:#ffb347">يحتاج إعادة تشغيل اللعبة</span> <button data-k="rl" style="padding:4px 8px">إعادة</button>':'إيقاف / عادي / عالي'}</div></div></div>${sg([[0,'إيقاف'],[1,'عادي'],[2,'عالي']],'aa',CFG.aa)}
 <div class="tr"><div><b>عرض الـ FPS</b></div><button class="ex ${CFG.sf?'on':''}" data-k="sf" data-v="${CFG.sf?0:1}">${CFG.sf?'مفعّل':'معطّل'}</button></div>
 <div class="tr"><div><b>المنظور الأول</b><div class="td">الكاميرا من عين السائق</div></div><button class="ex ${CFG.fpv?'on':''}" data-k="fpv" data-v="${CFG.fpv?0:1}">${CFG.fpv?'مفعّل':'معطّل'}</button></div>
+<div class="tr"><div><b>الدردشة الصوتية</b><div class="td">${VOICE.supported?(VOICE.secure?'سماع اللاعبين القريبين والتحدث بالمايك':'<span style="color:#ffb347">المايك يحتاج اتصال آمن HTTPS</span>'):'غير مدعومة في هذا المتصفح'}</div></div><button class="ex ${VOICE.enabled?'on':''}" data-k="voice" data-v="${VOICE.enabled?0:1}">${VOICE.enabled?'مفعّلة':'معطّلة'}</button></div>
 <button class="cl" data-k="x">إغلاق</button></div>`}
 SP2.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const k=b.dataset.k,v=+b.dataset.v;if(k==='x'){SP2.style.display='none';return}if(k==='rl'){location.reload();return}
-if(k==='aa'){if((CFG.aa===0)!==(v===0))aaRestart=true;CFG.aa=v}else if(k==='q')CFG.q=v;else if(k==='fps')CFG.fps=v;else if(k==='sf')CFG.sf=v;else if(k==='fpv')CFG.fpv=v;
+if(k==='aa'){if((CFG.aa===0)!==(v===0))aaRestart=true;CFG.aa=v}else if(k==='q')CFG.q=v;else if(k==='fps')CFG.fps=v;else if(k==='sf')CFG.sf=v;else if(k==='voice')VOICE.setEnabled(!!v);else if(k==='fpv')CFG.fpv=v;
 saveCfg();applyQ();renderSet()});
 stg.addEventListener('pointerdown',e=>{e.preventDefault();renderSet();SP2.style.display='flex'});
 applyQ();
@@ -1122,30 +1135,32 @@ const dist=car?11:5.2,f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch
 const want=new THREE.Vector3(tp.x-f[0]*dist*cd,tp.y+(car?1.8:1.35)+dist*Math.sin(camPitch),tp.z-f[1]*dist*cd);want.y=Math.max(want.y,H(want.x,want.z)+1);
 cam.fov+=((62+(car?Math.abs(car.s)*.35:0))-cam.fov)*Math.min(1,dt*4);cam.updateProjectionMatrix();cam.position.lerp(want,1-Math.pow(.002,dt));cp.set(tp.x,tp.y+(car?1.8:1.3),tp.z);cam.lookAt(cp);
 sun.position.set(tp.x+80,100,tp.z+40);sun.target.position.copy(tp);sunMesh.position.copy(cam.position).addScaledVector(sunDir,480);
-dustUpd(dt);ren.render(scene,cam)}
+dustUpd(dt);ren.render(scene,cam);PERF.end()}
 
 // ================= v26: performance monitor (test build) =================
 // Measures real frame times, JS memory, GPU load and network. Costs one subtraction per frame; the screen text is refreshed twice a second.
 // Tap the grey box: compact -> detailed (with a copy button) -> hidden. The report can be pasted to the developer.
-const BUILD='v26-test';
+const BUILD='v26.1-test';
 const PERF=(()=>{
- const N=600,ft=new Float32Array(N),slow=[],mem=[],log=[];let n=0,last=0,frames=0,t0=performance.now(),tU=0,tM=0,tL=0,worst=0,sinceW=0,mode=1,start=performance.now(),txP=0,rxP=0;
+ const N=600,ft=new Float32Array(N),slow=[],mem=[],log=[];let ws=0,cpuS=0,cpuN=0,tot=0,hzN=0,hzT=performance.now(),n=0,last=0,frames=0,t0=performance.now(),tU=0,tM=0,tL=0,worst=0,sinceW=0,mode=1,start=performance.now(),txP=0,rxP=0;
  try{const m=localStorage.getItem('cityPerfMode');if(m!==null)mode=+m}catch(e){}
- const o={fps:0,low1:0,avg:0,calls:0,tri:0,geo:0,tex:0,heap:null,slope:null,tx:0,rx:0,long10:0};
+ const o={cpu:0,hz:0,fps:0,low1:0,avg:0,calls:0,tri:0,geo:0,tex:0,heap:null,slope:null,tx:0,rx:0,long10:0};
  const el=document.createElement('div');el.id='perf';el.style.cssText='position:fixed;left:10px;top:calc(env(safe-area-inset-top,0px) + 80px);z-index:6;font:10px/1.3 monospace;color:#cfe9ff;background:rgba(0,0,0,.5);padding:3px 6px;border-radius:6px;white-space:pre;max-width:62vw;touch-action:manipulation;user-select:none;-webkit-user-select:none';
  const cp=document.createElement('button');cp.textContent='نسخ التقرير';cp.style.cssText='display:none;margin-top:3px;font:11px sans-serif;padding:3px 8px;border-radius:6px;border:0;background:#2d7ff9;color:#fff';
  const txt=document.createElement('span');el.appendChild(txt);el.appendChild(cp);document.body.appendChild(el);
  const pct=(a,p)=>{const b=Array.from(a).sort((x,y)=>x-y);return b.length?b[Math.min(b.length-1,Math.floor(b.length*p))]:0};
+ let gpu='?',sw=false;try{const gl=ren.getContext();const ex=gl.getExtension('WEBGL_debug_renderer_info');gpu=String(ex?gl.getParameter(ex.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER));sw=/swiftshader|llvmpipe|softpipe|software|basic render|mesa offscreen/i.test(gpu)}catch(e){}
+ (function probe(){hzN++;const t=performance.now();if(t-hzT>=2000){o.hz=Math.round(hzN*1000/(t-hzT));hzN=0;hzT=t}requestAnimationFrame(probe)})();   // independent display-refresh probe: counts every vsync callback, whatever the game does
  function report(){const now=performance.now(),dpr=window.devicePixelRatio||1,sl=slow.slice(-10).map(x=>x.t+'s '+x.ms+'ms ea'+x.ea+' car:'+x.car+' brk'+x.brk+' pl'+x.pl).join('\n  ');
-  return ['BUILD '+BUILD+'  '+new Date().toISOString(),'UA '+navigator.userAgent,'screen '+innerWidth+'x'+innerHeight+' dpr '+dpr+' renderRatio '+(ren.getPixelRatio?ren.getPixelRatio():'?'),'uptime '+Math.round((now-start)/1000)+' s',
-   'FPS '+o.fps+'  avg frame '+o.avg.toFixed(1)+' ms  p99 '+o.low1.toFixed(1)+' ms  worst '+worst.toFixed(0)+' ms  frames>45ms in last 10 s: '+o.long10,
+  return ['BUILD '+BUILD+'  '+new Date().toISOString(),'UA '+navigator.userAgent,'screen '+innerWidth+'x'+innerHeight+' dpr '+dpr+' renderRatio '+(ren.getPixelRatio?ren.getPixelRatio():'?'),'GPU '+gpu+(sw?'   <<< SOFTWARE RENDERING: these numbers are NOT from a phone GPU >>>':''),'cpu cores '+(navigator.hardwareConcurrency||'?')+'  device memory '+(navigator.deviceMemory||'?')+' GB  display refresh (measured) '+(o.hz||'?')+' Hz  game fps cap '+(typeof CFG!=='undefined'&&CFG.fps?CFG.fps:'none')+'  texture quality L'+(typeof TEXQ!=='undefined'?TEXQ.level:'?'),'uptime '+Math.round((now-start)/1000)+' s',
+   'FPS '+o.fps+' (frames rendered by the game per real second)  avg frame '+o.avg.toFixed(1)+' ms  CPU work '+o.cpu.toFixed(1)+' ms/frame  p99 '+o.low1.toFixed(1)+' ms  worst '+worst.toFixed(0)+' ms  frames>45ms in last 10 s: '+o.long10,
    'JS heap '+(o.heap===null?'n/a':o.heap.toFixed(0)+' MB')+(o.slope===null?'':'  trend '+(o.slope>=0?'+':'')+o.slope.toFixed(1)+' MB/min'),
    'GPU calls '+o.calls+'  triangles '+o.tri+'  geometries '+o.geo+'  textures '+o.tex+'  scene objects '+scene.children.length,
    'net up '+(NETB.tx/1024).toFixed(1)+' KB  down '+(NETB.rx/1024).toFixed(1)+' KB  ping '+(NETRTT===null?'n/a':NETRTT+' ms')+'  players '+(window.NETN||1),
    'errors '+(typeof errN!=='undefined'?errN:0),'slow frames:\n  '+(sl||'none')].join('\n')}
  function draw(){if(mode===0){txt.textContent='📊';cp.style.display='none';return}
   const heap=o.heap===null?'':'  '+o.heap.toFixed(0)+'MB'+(o.slope===null||Math.abs(o.slope)<.05?'':(o.slope>0?' ▲':' ▼')+Math.abs(o.slope).toFixed(1)+'/min');
-  txt.textContent=BUILD+'  '+o.fps+' fps (p99 '+o.low1.toFixed(0)+'ms)'+heap+'\n'+(mode===2?'draw '+o.calls+'  △'+(o.tri/1000).toFixed(0)+'k  geo '+o.geo+'  tex '+o.tex+'\n↑'+o.tx.toFixed(1)+' ↓'+o.rx.toFixed(1)+' KB/s  ping '+(NETRTT===null?'-':NETRTT+'ms')+'  👥'+(window.NETN||1)+'  slow '+o.long10:'');
+  txt.textContent=BUILD+'  '+(sw?'⚠SW ':'')+o.fps+' fps (p99 '+o.low1.toFixed(0)+'ms)'+heap+(o.hz?'  '+o.hz+'Hz':'')+'\n'+(mode===2?'draw '+o.calls+'  △'+(o.tri/1000).toFixed(0)+'k  geo '+o.geo+'  tex '+o.tex+'\n↑'+o.tx.toFixed(1)+' ↓'+o.rx.toFixed(1)+' KB/s  ping '+(NETRTT===null?'-':NETRTT+'ms')+'  👥'+(window.NETN||1)+'  slow '+o.long10:'');
   cp.style.display=mode===2?'inline-block':'none'}
  async function copy(){const t=report();let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
   if(!ok){try{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:0;top:0;opacity:.01';document.body.appendChild(ta);ta.select();ok=document.execCommand('copy');ta.remove()}catch(e){}}
@@ -1153,7 +1168,7 @@ const PERF=(()=>{
   cp.textContent='تم النسخ ✓';setTimeout(()=>{cp.textContent='نسخ التقرير'},1500)}
  cp.addEventListener('click',e=>{e.stopPropagation();copy()});
  el.addEventListener('click',()=>{mode=(mode+1)%3;try{localStorage.setItem('cityPerfMode',String(mode))}catch(e){}draw()});
- function update(now){const dt=now-t0;o.fps=Math.round(frames*1000/dt);o.avg=dt/Math.max(1,frames);frames=0;t0=now;
+ function update(now){const dt=now-t0;o.fps=Math.round(frames*1000/dt);o.cpu=cpuN?cpuS/cpuN:0;cpuS=0;cpuN=0;o.avg=dt/Math.max(1,frames);frames=0;t0=now;
   const k=Math.min(n,N),cut=k<N?ft.subarray(0,k):ft;o.low1=pct(cut,.99);o.long10=0;for(let i=0;i<k;i++)if(ft[i]>45)o.long10++;
   const inf=ren.info||{},rr=inf.render||{},mm=inf.memory||{};o.calls=rr.calls||0;o.tri=rr.triangles||0;o.geo=mm.geometries||0;o.tex=mm.textures||0;
   const pm=performance.memory;if(pm){o.heap=pm.usedJSHeapSize/1048576}
@@ -1163,8 +1178,171 @@ const PERF=(()=>{
   draw()}
  addEventListener('pagehide',()=>{try{localStorage.setItem('cityPerfLast',report())}catch(e){}});
  draw();
- return{o,report,frame(){const now=performance.now();if(last){const d=now-last;ft[n%N]=d;n++;frames++;if(d>worst)worst=d;
+ return{o,report,end(){cpuS+=performance.now()-ws;cpuN++},get total(){return tot},get software(){return sw},frame(){const now=performance.now();ws=now;tot++;if(last){const d=now-last;ft[n%N]=d;n++;frames++;if(d>worst)worst=d;
    if(d>45&&slow.length<200){let b=0;for(const x of BRK)if(x.state===1)b++;slow.push({t:+((now-start)/1000).toFixed(1),ms:+d.toFixed(1),ea:EA.mode,car:car?car.cid:null,brk:b,pl:(window.NETN||1)})}}
-   last=now;if(now-tU>500){tU=now;try{update(now)}catch(e){}}}}})();   // the monitor can never break the game loop
+   last=now;if(now-tU>500){tU=now;try{update(now)}catch(e){}try{TEXQ.tick(now)}catch(e){}}}}})();   // the monitor can never break the game loop
 window.__perfReport=()=>PERF.report();
+
+// ================= v26.1: progressive texture quality =================
+// L0 = the original textures (always the starting point). L1 = sharper procedural textures: building facades 256x512 with frames, sills,
+// reflections and AC units; ground/roads 512x512 with grit and cracks; foliage and bark detail; anisotropic filtering for roads at grazing angles.
+// They are generated in idle time and applied ONLY after this device has run at (almost) full speed for 20 s. After applying, the game compares the
+// frame rate for 15 s and rolls back automatically (and remembers it) if it dropped; a later thermal / battery-saver slowdown also rolls back.
+// ?tex=0 forces the original textures, ?tex=1 forces the sharper ones.
+const TEXQ=(()=>{
+ let level=0,state='wait',okS=0,badS=0,fpsSum=0,fpsN=0,base=0,probeS=0,errs0=0,tex=null,undo=null,forced=null,fail=false,jobs=[];
+ try{fail=localStorage.getItem('cityTexFail')==='1'}catch(e){}
+ try{const q=new URLSearchParams(location.search).get('tex');if(q==='0'||q==='1')forced=+q}catch(e){}
+ const rnd=seed=>{let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}};
+ const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+ function facade(tint,seed){const r=rnd(seed),c=cv(256,512),x=c.getContext('2d');x.fillStyle=tint;x.fillRect(0,0,256,512);
+  for(let i=0;i<2600;i++){x.fillStyle=r()<.5?'rgba(0,0,0,.06)':'rgba(255,255,255,.07)';x.fillRect(r()*256,r()*512,1+r()*2,1+r()*2)}
+  for(let j=0;j<16;j++){x.fillStyle='rgba(0,0,0,.16)';x.fillRect(0,j*32+29,256,3);x.fillStyle='rgba(255,255,255,.08)';x.fillRect(0,j*32,256,2)}
+  for(let i=0;i<=8;i++){x.fillStyle='rgba(255,255,255,.07)';x.fillRect(i*32-1,0,2,512)}
+  for(let i=0;i<8;i++)for(let j=0;j<16;j++){const px=i*32+5,py=j*32+4,lit=r()<.35;
+   x.fillStyle='#d6d0c2';x.fillRect(px,py,22,22);
+   const g=x.createLinearGradient(0,py+2,0,py+20);if(lit){g.addColorStop(0,'#ffe0a0');g.addColorStop(1,'#f0a448')}else{g.addColorStop(0,'#3d5a78');g.addColorStop(1,'#141f2c')}
+   x.fillStyle=g;x.fillRect(px+2,py+2,18,18);
+   if(!lit){x.fillStyle='rgba(255,255,255,.13)';x.beginPath();x.moveTo(px+2,py+2);x.lineTo(px+11,py+2);x.lineTo(px+2,py+13);x.fill()}
+   else if(r()<.4){x.fillStyle='rgba(255,255,255,.35)';x.fillRect(px+2,py+2,8,18)}
+   x.fillStyle='#d6d0c2';x.fillRect(px+10,py+2,2,18);x.fillRect(px+2,py+10,18,2);
+   x.fillStyle='rgba(0,0,0,.28)';x.fillRect(px-2,py+22,26,2);x.fillStyle='#bdb6a6';x.fillRect(px-2,py+21,26,2);
+   if(r()<.07){x.fillStyle='#8d9096';x.fillRect(px+3,py+24,16,5);x.fillStyle='#4b4f55';x.fillRect(px+5,py+26,12,2)}
+   if(r()<.2){const sg=x.createLinearGradient(0,py+24,0,py+32);sg.addColorStop(0,'rgba(0,0,0,.10)');sg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=sg;x.fillRect(px+3,py+24,16,8)}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+ function groundTex(){const r=rnd(777),c=cv(512,512),x=c.getContext('2d'),im=x.createImageData(512,512);
+  for(let i=0;i<262144;i++){const px=i%512,py=(i/512)|0,v=206+r()*44+Math.sin(px*.35+py*.12)*9;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=255}x.putImageData(im,0,0);
+  for(let i=0;i<150;i++){const px=r()*512,py=r()*512,rad=14+r()*46,g=x.createRadialGradient(px,py,0,px,py,rad);g.addColorStop(0,r()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(px-rad,py-rad,rad*2,rad*2)}
+  for(let i=0;i<500;i++){x.fillStyle='rgba(0,0,0,'+(.12+r()*.14)+')';x.fillRect(r()*512,r()*512,1+r()*2,1+r()*2)}
+  x.strokeStyle='rgba(0,0,0,.13)';x.lineWidth=1;for(let i=0;i<9;i++){x.beginPath();let px=r()*512,py=r()*512;x.moveTo(px,py);for(let k=0;k<7;k++){px+=(r()-.5)*44;py+=(r()-.5)*44;x.lineTo(px,py)}x.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(280,280);return t}
+ function leaf(){const r=rnd(31),c=cv(128,128),x=c.getContext('2d');x.fillStyle='#e8e8e8';x.fillRect(0,0,128,128);
+  for(let i=0;i<320;i++){const v=170+r()*85|0;x.fillStyle='rgb('+v+','+v+','+v+')';x.beginPath();x.ellipse(r()*128,r()*128,3+r()*7,1.5+r()*3.5,r()*6.3,0,6.3);x.fill()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+ function bark(){const r=rnd(57),c=cv(64,128),x=c.getContext('2d');x.fillStyle='#d9d9d9';x.fillRect(0,0,64,128);
+  for(let i=0;i<46;i++){const v=140+r()*100|0;x.strokeStyle='rgb('+v+','+v+','+v+')';x.lineWidth=1+r()*3;x.beginPath();const px=r()*64;x.moveTo(px,0);x.bezierCurveTo(px+(r()-.5)*10,40,px+(r()-.5)*10,90,px+(r()-.5)*6,128);x.stroke()}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+ const idle=fn=>{if(window.requestIdleCallback)requestIdleCallback(fn,{timeout:2500});else setTimeout(fn,150)};
+ function build(done){let aniso=1;try{aniso=Math.min(4,ren.capabilities.getMaxAnisotropy())}catch(e){}tex={f:[],aniso};
+  jobs=[()=>{tex.f[0]=facade('#e0c9a3',101)},()=>{tex.f[1]=facade('#cdb08a',202)},()=>{tex.f[2]=facade('#efe0c0',303)},()=>{tex.g=groundTex()},()=>{tex.l=leaf();tex.b=bark()}];
+  const next=()=>{const j=jobs.shift();if(!j){for(const t of [...tex.f,tex.g])if(t)t.anisotropy=aniso;done();return}try{j()}catch(e){jobs=[];tex=null;done();return}idle(next)};idle(next)}
+ function apply(){if(!tex)return;undo={maps:BMAT.map(b=>[b.m,b.m.map,b.m.emissiveMap]),g:ground.material.map,lm:TREEMAT.lm.map,tm:TREEMAT.tm.map};
+  for(const b of BMAT){b.m.map=b.m.emissiveMap=tex.f[b.ti];b.m.needsUpdate=true}
+  ground.material.map=tex.g;ground.material.needsUpdate=true;TREEMAT.lm.map=tex.l;TREEMAT.lm.needsUpdate=true;TREEMAT.tm.map=tex.b;TREEMAT.tm.needsUpdate=true;level=1}
+ function revert(why){if(!undo)return;for(const [m,a,b] of undo.maps){m.map=a;m.emissiveMap=b;m.needsUpdate=true}ground.material.map=undo.g;ground.material.needsUpdate=true;TREEMAT.lm.map=undo.lm;TREEMAT.lm.needsUpdate=true;TREEMAT.tm.map=undo.tm;TREEMAT.tm.needsUpdate=true;
+  if(tex)for(const t of [...tex.f,tex.g,tex.l,tex.b])if(t&&t.dispose)t.dispose();tex=null;undo=null;level=0;fail=true;state='failed:'+why;try{localStorage.setItem('cityTexFail','1')}catch(e){}}
+ function capable(){const dm=navigator.deviceMemory,hc=navigator.hardwareConcurrency;return !PERF.software&&(!dm||dm>=3)&&(!hc||hc>=4)}
+ return{get level(){return level},get state(){return state},get failed(){return fail},
+  tick(now){const o=PERF.o,goal=Math.min(o.hz||60,(typeof CFG!=='undefined'&&CFG.fps)||999),good=o.fps>=goal*.85&&o.long10<=1&&!document.hidden;
+   if(forced===0)return;
+   if(forced===1){if(level===0&&state!=='building'){state='building';build(()=>{apply();state='forced'})}return}
+   if(fail&&level===0)return;
+   if(state==='wait'){if(good){okS+=.5;if(okS>=20&&capable()){state='building';base=o.fps;build(()=>{if(!tex){state='failed:build';fail=true;return}apply();state='probe';probeS=0;fpsSum=0;fpsN=0;errs0=typeof errN!=='undefined'?errN:0})}}else okS=0;return}
+   if(state==='probe'){probeS+=.5;fpsSum+=o.fps;fpsN++;if(probeS>=15){const mean=fpsSum/fpsN,errs=(typeof errN!=='undefined'?errN:0)-errs0;if(mean<base*.85||o.low1>45||errs>0)revert('slower:'+mean.toFixed(0)+'<'+base);else{state='ok';badS=0}}return}
+   if(state==='ok'){if(o.fps<goal*.7&&!document.hidden){badS+=.5;if(badS>=20)revert('throttled')}else badS=0}}}})();
+
+// ================= v26.1: voice chat (WebRTC) with proximity audio =================
+// * Real peer-to-peer WebRTC audio (Opus). The server only relays the tiny signalling messages; no audio ever travels through WebSocket.
+// * You hear only players within ~50 m: each remote voice goes through a PannerNode (linear distance model: full volume up close, silent at 50 m,
+//   left/right follows the camera direction). Connections are opened only for voice-enabled players within 55 m (closed beyond 80 m, at most 6),
+//   so a big city never needs more than a handful of connections.
+// * The microphone is OFF by default, permission is requested only when the player taps the mic button, and the mic is released (tracks stopped)
+//   when muted, when the connection drops, when the page is hidden or closed.
+// * Needs HTTPS (or localhost) for the microphone; listening works without a microphone.
+const VOICE=(()=>{
+ const MAXR=50,REFD=3,CONN=55,DROP=80,MAXP=6;
+ const AC2=window.AudioContext||window.webkitAudioContext,supported=!!(window.RTCPeerConnection&&AC2),secure=window.isSecureContext!==false;
+ let enabled=true,master=1,pref={},ice=[{urls:['stun:stun.l.google.com:19302']}],vctx=null,comp=null,sink=null,stream=null,track=null,micOn=false,micBusy=false,selfAn=null,selfSrc=null,selfLvl=0,selfSp=0,lastT=0,failAt={},ui=null;
+ try{enabled=localStorage.getItem('cityVoice')!=='off';master=+(localStorage.getItem('cityVoiceVol')||1)||1;pref=JSON.parse(localStorage.getItem('cityVoiceP')||'{}')}catch(e){}
+ const peers=new Map(),num=id=>+String(id).slice(1),save=()=>{try{localStorage.setItem('cityVoice',enabled?'on':'off');localStorage.setItem('cityVoiceVol',String(master));localStorage.setItem('cityVoiceP',JSON.stringify(pref))}catch(e){}};
+ const sendSig=(to,k,d)=>{try{if(WSX&&WSX.readyState===1)WSX.send(JSON.stringify({t:'v',to,k,d}))}catch(e){}};
+ function ensureCtx(){if(!supported)return false;if(!vctx){vctx=new AC2({latencyHint:'interactive'});comp=vctx.createDynamicsCompressor();comp.connect(vctx.destination);sink=vctx.createGain();sink.gain.value=0;sink.connect(vctx.destination)}if(vctx.state==='suspended')vctx.resume().catch(()=>{});return true}
+ // Opus: mono, in-band FEC, DTX (silence costs almost nothing), 24 kbit/s is plenty for speech and keeps latency / jitter low
+ const tune=sdp=>sdp.replace(/a=fmtp:(\d+) ([^\r\n]*useinbandfec[^\r\n]*)/,(m,pt,rest)=>'a=fmtp:'+pt+' '+rest.replace(/;?(usedtx|maxaveragebitrate|stereo|sprop-stereo|ptime)=[^;]*/g,'')+';usedtx=1;maxaveragebitrate=24000;stereo=0;sprop-stereo=0');
+ function prefOf(name){return pref[name]||(pref[name]={v:1,m:0})}
+ function open(id,init,name){if(peers.has(id)||!supported||!ensureCtx())return null;const pc=new RTCPeerConnection({iceServers:ice,bundlePolicy:'max-bundle'});
+  const v={id,name:name||'',pc,init,pend:[],lvl:0,sp:0,speaking:false,dcT:0,t0:performance.now()};peers.set(id,v);
+  const tr=pc.addTransceiver('audio',{direction:'sendrecv'});v.sender=tr.sender;if(track)tr.sender.replaceTrack(track).catch(()=>{});
+  pc.onicecandidate=e=>{if(e.candidate)sendSig(id,'c',e.candidate.toJSON?e.candidate.toJSON():e.candidate)};
+  pc.ontrack=e=>attach(v,e.streams&&e.streams[0]?e.streams[0]:new MediaStream([e.track]));
+  pc.onconnectionstatechange=()=>{const st=pc.connectionState;v.state=st;if(st==='failed'){failAt[id]=performance.now();close(id,true)}else if(st==='disconnected')v.dcT=performance.now();else v.dcT=0};
+  if(init)offer(v);return v}
+ async function offer(v){try{const o=await v.pc.createOffer();o.sdp=tune(o.sdp);await v.pc.setLocalDescription(o);sendSig(v.id,'o',{sdp:v.pc.localDescription.sdp})}catch(e){failAt[v.id]=performance.now();close(v.id,true)}}
+ async function flush(v){for(const c of v.pend.splice(0))try{await v.pc.addIceCandidate(c)}catch(e){}}
+ function attach(v,st){if(v.src)return;try{v.el=new Audio();v.el.srcObject=st;v.el.muted=true;v.el.play&&v.el.play().catch(()=>{})}catch(e){}   // Chrome only starts a remote WebRTC stream when it is attached to a media element
+  v.src=vctx.createMediaStreamSource(st);v.pan=vctx.createPanner();v.pan.panningModel='equalpower';v.pan.distanceModel='linear';v.pan.refDistance=REFD;v.pan.maxDistance=MAXR;v.pan.rolloffFactor=1;v.pan.coneInnerAngle=360;
+  v.gain=vctx.createGain();v.an=vctx.createAnalyser();v.an.fftSize=512;v.buf=new Float32Array(v.an.fftSize);
+  v.src.connect(v.pan);v.pan.connect(v.gain);v.gain.connect(comp);v.gain.connect(v.an);v.an.connect(sink);applyGain(v)}
+ function applyGain(v){if(!v.gain)return;const p=prefOf(v.name);v.gain.gain.value=p.m?0:p.v*master}
+ function close(id,notify){const v=peers.get(id);if(!v)return;peers.delete(id);if(notify)sendSig(id,'x',null);try{v.pc.onconnectionstatechange=null;v.pc.close()}catch(e){}
+  for(const n of [v.src,v.pan,v.gain,v.an])try{n&&n.disconnect()}catch(e){}try{if(v.el){v.el.srcObject=null}}catch(e){}
+  for(const e of RP.values())if(e.vname===v.name&&e.spk)e.spk.visible=false}
+ async function signal(m){if(!enabled||!supported||!m||typeof m.from!=='string')return;const id=m.from,k=m.k;let v=peers.get(id);
+  if(k==='o'){if(v&&(v.init||v.pc.signalingState!=='stable'||v.pc.connectionState==='failed')){close(id,false);v=null}
+   if(!v){const pe=PEERS.find(p=>p.peer===id);v=open(id,false,pe&&pe.presence?pe.presence.n:'');if(!v)return}
+   try{await v.pc.setRemoteDescription({type:'offer',sdp:m.d.sdp});await flush(v);const a=await v.pc.createAnswer();a.sdp=tune(a.sdp);await v.pc.setLocalDescription(a);sendSig(id,'a',{sdp:v.pc.localDescription.sdp})}catch(e){failAt[id]=performance.now();close(id,true)}}
+  else if(k==='a'&&v){try{await v.pc.setRemoteDescription({type:'answer',sdp:m.d.sdp});await flush(v)}catch(e){close(id,true)}}
+  else if(k==='c'&&v&&m.d){if(v.pc.remoteDescription&&v.pc.remoteDescription.type)v.pc.addIceCandidate(m.d).catch(()=>{});else v.pend.push(m.d)}
+  else if(k==='x'&&v)close(id,false)}
+ // ---- microphone
+ async function startMic(){if(micOn||micBusy)return;if(!supported){toast('الدردشة الصوتية غير مدعومة في هذا المتصفح',3);return}
+  if(!secure||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('المايك يحتاج اتصال آمن (HTTPS)',3.5);return}
+  if(!enabled)setEnabled(true);micBusy=true;draw();
+  try{ensureCtx();stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+   track=stream.getAudioTracks()[0];track.onended=()=>stopMic('ended');micOn=true;
+   selfSrc=vctx.createMediaStreamSource(stream);selfAn=vctx.createAnalyser();selfAn.fftSize=512;selfSrc.connect(selfAn);selfAn.buf=new Float32Array(512);
+   for(const v of peers.values())v.sender.replaceTrack(track).catch(()=>{})}
+  catch(e){micOn=false;toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'تم رفض إذن المايك: فعّله من إعدادات المتصفح للموقع':'تعذّر تشغيل المايك',4)}
+  micBusy=false;draw()}
+ function stopMic(why){if(stream)for(const t of stream.getTracks())t.stop();stream=null;track=null;const was=micOn;micOn=false;selfSp=0;
+  try{selfSrc&&selfSrc.disconnect()}catch(e){}selfSrc=null;selfAn=null;for(const v of peers.values())v.sender.replaceTrack(null).catch(()=>{});
+  if(was&&why&&why!=='user')toast(why==='disconnect'?'تم إيقاف المايك (انقطع الاتصال)':'تم إيقاف المايك',3);draw()}
+ function reset(why){stopMic(why==='leave'?'':why);for(const id of [...peers.keys()])close(id,why!=='disconnect')}
+ function setEnabled(on){enabled=!!on;save();if(!enabled){stopMic('user');for(const id of [...peers.keys()])close(id,true)}draw()}
+ // ---- UI
+ function mk(tag,css,txt){const e=document.createElement(tag);e.style.cssText=css;if(txt!==undefined)e.textContent=txt;return e}
+ function build(){ui={};const B='position:fixed;z-index:8;border:0;border-radius:50%;color:#fff;font:700 11px system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none;display:none;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 2px 10px rgba(0,0,0,.45)';
+  ui.mic=mk('button',B+';right:12px;top:calc(env(safe-area-inset-top,0px) + 160px);width:56px;height:56px;line-height:1.1');ui.mic.id='micbtn';document.body.appendChild(ui.mic);
+  ui.cfg=mk('button',B+';right:76px;top:calc(env(safe-area-inset-top,0px) + 172px);width:34px;height:34px;background:rgba(20,14,8,.7);font-size:15px','🎚️');ui.cfg.id='vpbtn';document.body.appendChild(ui.cfg);
+  ui.pan=mk('div','position:fixed;z-index:9;right:116px;top:calc(env(safe-area-inset-top,0px) + 70px);width:min(300px,62vw);max-height:70vh;overflow:auto;display:none;direction:rtl;background:rgba(14,10,6,.92);color:#fff4e0;border-radius:12px;padding:10px;font:13px system-ui,sans-serif;touch-action:pan-y');ui.pan.id='vpanel';document.body.appendChild(ui.pan);
+  ui.mic.addEventListener('click',e=>{e.stopPropagation();micOn?stopMic('user'):startMic()});
+  ui.cfg.addEventListener('click',e=>{e.stopPropagation();ui.pan.style.display=ui.pan.style.display==='none'?'block':'none';panel()});
+  ui.pan.addEventListener('input',e=>{const t=e.target;if(t.dataset.k==='m'){master=+t.value/100;save();for(const v of peers.values())applyGain(v)}else if(t.dataset.k==='v'){prefOf(t.dataset.n).v=+t.value/100;save();for(const v of peers.values())applyGain(v)}});
+  ui.pan.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;e.stopPropagation();if(b.dataset.k==='mute'){const p=prefOf(b.dataset.n);p.m=p.m?0:1;save();for(const v of peers.values())applyGain(v);panel()}else if(b.dataset.k==='on')setEnabled(!enabled);else if(b.dataset.k==='x')ui.pan.style.display='none'});
+  document.addEventListener('pointerdown',()=>{if(enabled&&supported&&NETMODE)ensureCtx()},{passive:true})}   // the audio engine may only start after a touch
+ function draw(){if(!ui)return;const show=supported&&NETMODE&&!!WSX;ui.mic.style.display=show?'flex':'none';ui.cfg.style.display=show?'flex':'none';if(!show){ui.pan.style.display='none';return}
+  const live=micOn;ui.mic.style.background=!enabled?'#555':micBusy?'#c77d00':live?(selfSp?'#19b34a':'#12923b'):'#b3261e';ui.mic.style.boxShadow=live&&selfSp?'0 0 0 6px rgba(40,220,100,.45),0 2px 10px rgba(0,0,0,.45)':'0 2px 10px rgba(0,0,0,.45)';
+  ui.mic.innerHTML=!enabled?'<span style="font-size:20px">🚫</span><span>معطّلة</span>':micBusy?'<span style="font-size:20px">⏳</span><span>انتظر</span>':live?'<span style="font-size:20px">🎙️</span><span>يعمل</span>':'<span style="font-size:20px">🔇</span><span>مكتوم</span>';
+  ui.mic.setAttribute('aria-label',live?'المايك يعمل. اضغط للكتم':'المايك مكتوم. اضغط للتشغيل')}
+ function panel(){if(!ui||ui.pan.style.display==='none')return;const rows=[];for(const v of peers.values()){const p=prefOf(v.name);rows.push('<div style="display:flex;align-items:center;gap:6px;margin:6px 0"><span style="width:10px;height:10px;border-radius:50%;background:'+(v.speaking?'#2ee66b':'#555')+'"></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis">'+String(v.name||v.id).replace(/[<>&]/g,'')+'</span><input type="range" min="0" max="150" value="'+Math.round(p.v*100)+'" data-k="v" data-n="'+String(v.name).replace(/"/g,'')+'" style="width:70px"><button data-k="mute" data-n="'+String(v.name).replace(/"/g,'')+'" style="border:0;border-radius:8px;padding:4px 8px;background:'+(p.m?'#b3261e':'#3a3a3a')+';color:#fff">'+(p.m?'مكتوم':'كتم')+'</button></div>')}
+  ui.pan.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><b>🎙️ الدردشة الصوتية</b><button data-k="x" style="border:0;background:none;color:#fff;font-size:16px">✕</button></div>'+
+   '<div style="margin:6px 0;color:#bbb">تسمع اللاعبين القريبين فقط (حتى 50 م) · '+(micOn?'مايكك يعمل':'مايكك مكتوم')+'</div><div style="display:flex;align-items:center;gap:6px">🔊 <input type="range" min="0" max="150" value="'+Math.round(master*100)+'" data-k="m" style="flex:1"></div>'+
+   '<div style="margin-top:8px"><b>اللاعبون القريبون ('+peers.size+')</b></div>'+(rows.join('')||'<div style="color:#999;margin:6px 0">لا أحد قريب بمايك مفعّل</div>')+
+   '<div style="margin-top:8px"><button data-k="on" style="border:0;border-radius:8px;padding:6px 10px;background:'+(enabled?'#2d7ff9':'#555')+';color:#fff">'+(enabled?'الدردشة الصوتية: مفعّلة':'الدردشة الصوتية: معطّلة')+'</button></div>'+(secure?'':'<div style="color:#ffb347;margin-top:6px">المايك يحتاج اتصال آمن HTTPS</div>')}
+ // speaker icon next to a player's name tag
+ const spkTex=(()=>{let t=null;return()=>{if(t)return t;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(20,14,8,.75)';x.beginPath();x.arc(32,32,30,0,6.3);x.fill();x.font='36px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#2ee66b';x.fillText('🔊',32,35);return t=new THREE.CanvasTexture(c)}})();
+ function spk(g,tg,on){if(!g||!tg)return;let s=g.userData.spk;if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({map:spkTex(),depthTest:false,fog:false}));s.scale.set(1.1,1.1,1);s.renderOrder=11;g.userData.spk=s;g.add(s)}
+  s.visible=on&&tg.visible;s.position.set(tg.scale.x*.5+.75,tg.position.y,0)}
+ const rms=(an,buf)=>{an.getFloatTimeDomainData(buf);let a=0;for(let i=0;i<buf.length;i++)a+=buf[i]*buf[i];return Math.sqrt(a/buf.length)};
+ function tick(dt){if(!ui&&supported&&typeof document!=='undefined')build();const now=performance.now();if(now-lastT<100)return;lastT=now;
+  if(!supported||!NETMODE||!WSX||!enabled){if(peers.size)reset('off');if(ui)draw();return}
+  draw();const lp=car?car.position:P.position;
+  // 1) who should we be connected to
+  const want=[];for(const p of PEERS){if(p.isMe)continue;const q=p.presence;if(!q||q.vo!==1||typeof q.x!=='number')continue;const d=Math.hypot(q.x-lp.x,q.z-lp.z);if(d<(peers.has(p.peer)?DROP:CONN))want.push([d,p.peer,q])}
+  want.sort((a,b)=>a[0]-b[0]);const keep=new Set(want.slice(0,MAXP).map(w=>w[1]));
+  for(const id of [...peers.keys()])if(!keep.has(id))close(id,true);
+  if(vctx&&vctx.state==='running'||vctx)for(const [d,id,q] of want.slice(0,MAXP))if(!peers.has(id)&&MYID&&num(MYID)<num(id)&&(!failAt[id]||now-failAt[id]>3000))open(id,true,q.n);   // the lower id makes the offer: no simultaneous offers
+  // 2) audio positions (listener = you, facing where the camera looks), speaking state, dead links
+  if(vctx){const L=vctx.listener,fd=new THREE.Vector3();cam.getWorldDirection(fd);const t=vctx.currentTime,hy=(car?car.position.y:P.position.y)+1.5;
+   if(L.positionX){L.positionX.setTargetAtTime(lp.x,t,.05);L.positionY.setTargetAtTime(hy,t,.05);L.positionZ.setTargetAtTime(lp.z,t,.05);L.forwardX.setTargetAtTime(fd.x,t,.05);L.forwardY.setTargetAtTime(0,t,.05);L.forwardZ.setTargetAtTime(fd.z,t,.05);L.upX.value=0;L.upY.value=1;L.upZ.value=0}
+   else{L.setPosition(lp.x,hy,lp.z);L.setOrientation(fd.x,0,fd.z,0,1,0)}
+   for(const v of peers.values()){const pe=PEERS.find(p=>p.peer===v.id),q=pe&&pe.presence;if(pe&&q&&q.n)v.name=q.n;if(v.pan&&q){if(v.pan.positionX){v.pan.positionX.setTargetAtTime(q.x,t,.08);v.pan.positionY.setTargetAtTime(1.5,t,.08);v.pan.positionZ.setTargetAtTime(q.z,t,.08)}else v.pan.setPosition(q.x,1.5,q.z);applyGain(v)}
+    if(v.an){v.lvl=rms(v.an,v.buf);if(v.lvl>.012)v.sp=now;v.speaking=now-v.sp<350}
+    if(v.dcT&&now-v.dcT>6000){failAt[v.id]=now;close(v.id,true)}
+    const e=RP.get(v.id);if(e){e.vname=v.name;if(e.spk||v.speaking){spk(e.g,e.tg,v.speaking);e.spk=e.g.userData.spk}}}
+   if(selfAn){selfLvl=rms(selfAn,selfAn.buf);if(selfLvl>.015)selfSp=now;const was=selfSp&&now-selfSp<350;if(!!was!==!!ui.wasSp){ui.wasSp=!!was;selfSp=was?selfSp:0;draw()}if(P.tg)spk(P,P.tg,!!was)}
+   else if(P.userData.spk)P.userData.spk.visible=false;
+   if(ui.pan.style.display!=='none'&&(now|0)%4===0)panel()}}
+ return{get supported(){return supported},get secure(){return secure},get enabled(){return enabled},get vo(){return enabled&&supported&&NETMODE?1:0},get mk(){return micOn?1:0},get micOn(){return micOn},peers,
+  setEnabled,startMic,stopMic,reset,tick,signal,setIce(l){if(Array.isArray(l)&&l.length)ice=l},get ice(){return ice},get ctx(){return vctx},get master(){return master},set master(v){master=v;for(const p of peers.values())applyGain(p)},prefOf,applyGain,MAXR,CONN,DROP,_build:()=>{if(!ui)build();return ui},_ui:()=>ui}})();
 loop();
