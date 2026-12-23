@@ -782,17 +782,17 @@ sp=(r,m,x,y,z,pa)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),m);
 const sk=M([0xd9a47a,0xc68a5c,0xe8b88e,0xa8714a][pl?0:(R()*4)|0],{roughness:.7}),bk=M(0x111111),wh=M(0xffffff,{roughness:.9}),gold=M(0xe8b020,{metalness:.9,roughness:.25}),CC=new THREE.Color(col),
 pal={thobe:[0xf2efe6,0xdddddd],casual:[CC.getHex(),0x2f4f8a],suit:[0x1d2128,0x1d2128],hoodie:[CC.getHex(),0x555a63],sport:[CC.getHex(),0x222831]}[style]||[CC.getHex(),0x2f4f8a],
 top=M(style==='thobe'?(pl?0xf4f1e8:new THREE.Color(col).lerp(new THREE.Color(0xf2efe6),.7)):pal[0],{roughness:.8}),bot=M(pal[1],{roughness:.85}),shoe=M(style==='suit'?0x0c0c0c:style==='thobe'?0x6b4a2a:0xf0f0f0,{roughness:.6});
-if(style==='thobe'){cy(.36,.5,1.75,top,0,1.12,0,0,.82);cy(.38,.36,.34,top,0,1.88,0,0,.8);const co=new THREE.Mesh(new THREE.TorusGeometry(.2,.035,6,14),M(0xcfc8b4));co.rotation.x=PI/2;co.position.y=2.04;g.add(co)}
+if(style==='thobe'){const robe=new THREE.LatheGeometry([[.34,.12],[.39,.18],[.41,.35],[.39,.7],[.36,1.05],[.33,1.45],[.3,1.72],[.31,1.82],[.25,1.9],[.17,1.94],[0,1.94]].map(p=>new THREE.Vector2(p[0],p[1])),18),r=new THREE.Mesh(robe,top);r.position.y=.05;r.scale.z=.82;A(r);cy(.28,.28,.1,top,0,1.95,0,0,.8);const co=new THREE.Mesh(new THREE.TorusGeometry(.2,.035,6,14),M(0xcfc8b4));co.rotation.x=PI/2;co.position.y=2.04;g.add(co);const hem=new THREE.Mesh(new THREE.TorusGeometry(.39,.012,4,20),M(0xe2ded5,{roughness:.9}));hem.position.y=.23;hem.scale.z=.82;A(hem)}
 else{cy(.34,.3,.95,top,0,1.5,0,0,.72);cy(.3,.3,.2,bot,0,1,0,0,.74);if(style==='suit'){bx(.28,.62,.05,wh,0,1.65,.25);bx(.07,.55,.04,M(0xb3121f),0,1.58,.28)}if(style==='hoodie')sp(.22,top,0,2.02,-.22).scale.set(1.3,.9,.8)}
 cy(.1,.1,.16,sk,0,2.1,0);
 sp(.28,sk,0,2.35,0);sp(.05,sk,-.28,2.35,0);sp(.05,sk,.28,2.35,0);bx(.06,.1,.08,sk,0,2.32,.28);
 for(const s of[-1,1]){sp(.055,wh,s*.1,2.39,.245);sp(.03,bk,s*.1,2.39,.29);bx(.11,.025,.03,bk,s*.1,2.46,.25)}
-bx(.14,.02,.03,M(0x7a3b3b),0,2.2,.27);if(pl||style==='suit')bx(.54,.1,.08,bk,0,2.4,.28);
-if(style==='thobe'){bx(.66,.14,.66,wh,0,2.6,0);bx(.7,.55,.14,wh,0,2.38,-.3);bx(.1,.45,.5,wh,-.34,2.4,-.05);bx(.1,.45,.5,wh,.34,2.4,-.05);const ag=new THREE.Mesh(new THREE.TorusGeometry(.3,.045,6,16),bk);ag.rotation.x=PI/2;ag.position.y=2.55;g.add(ag);if(pl||R()<.5){bx(.3,.16,.1,bk,0,2.2,.24);bx(.07,.2,.12,bk,-.2,2.28,.2);bx(.07,.2,.12,bk,.2,2.28,.2)}}
+bx(.14,.02,.03,M(0x7a3b3b),0,2.2,.27);
+if(style==='thobe'){const gh=new THREE.Mesh(new THREE.SphereGeometry(.38,16,10,0,PI*2,0,PI*.55),wh);gh.position.set(0,2.53,0);gh.scale.set(1,.55,.9);A(gh);bx(.7,.55,.14,wh,0,2.38,-.3);bx(.1,.45,.5,wh,-.34,2.4,-.05);bx(.1,.45,.5,wh,.34,2.4,-.05);const ag=new THREE.Mesh(new THREE.TorusGeometry(.3,.045,6,16),bk);ag.rotation.x=PI/2;ag.position.y=2.55;g.add(ag);if(pl||R()<.5){bx(.23,.1,.07,bk,0,2.23,.27);bx(.05,.13,.06,bk,-.16,2.27,.25);bx(.05,.13,.06,bk,.16,2.27,.25)}}
 else{const hr=M([0x2a1a10,0x111111,0x5a3a1a,0x8a6a3a][(R()*4)|0]);sp(.3,hr,0,2.45,-.03).scale.y=.6;if(style==='sport'||style==='hoodie'||(style==='casual'&&R()<.5)){const cm=M(style==='sport'?0xe8e8e8:0x222831);cy(.3,.3,.1,cm,0,2.55,0);bx(.4,.03,.3,cm,0,2.52,.3)}if(R()<.3)bx(.3,.14,.1,hr,0,2.2,.24)}
 const lm=style==='thobe'?M(0xdddddd):bot;
 g.legs=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.2,1,0);cy(.14,.11,1,lm,0,-.5,0,p);bx(.3,.16,.5,shoe,0,-.94,.08,p);g.add(p);return p});
-g.arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.48,1.95,0);cy(.1,.085,.75,top,0,-.4,0,p);sp(.11,sk,0,-.85,0,p);if(pl&&s>0&&style!=='sport')bx(.23,.07,.27,gold,0,-.74,0,p);g.add(p);return p});
+g.arms=[-1,1].map(s=>{const p=new THREE.Group();p.position.set(s*.47,1.88,0);cy(.13,.1,.72,top,0,-.4,0,p);sp(.12,sk,0,-.82,0,p);if(pl&&s>0&&style!=='sport')bx(.23,.07,.27,gold,0,-.72,0,p);g.add(p);const shoulder=sp(.16,top,s*.36,1.86,0);shoulder.scale.set(1.15,.85,.9);return p});
 return g}
 function mkChar(col,cap,cape,pl){const st=pl?(window.PSTYLE||'thobe'):(cap?'thobe':['casual','suit','hoodie','sport'][(R()*4)|0]);return buildPerson(st,col,pl)}
 function restyle(o,style){const n=buildPerson(style,0x1f6f8b,1);for(const c of o.children.slice())if(!c.isSprite)o.remove(c);while(n.children.length)o.add(n.children[0]);o.legs=n.legs;o.arms=n.arms;o.capeG=null}
