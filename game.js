@@ -478,7 +478,7 @@ const p=new THREE.Group(),s=new THREE.Group();p.position.set(sx*1.12,.52,sz*1.6)
 for(let k=0;k<5;k++){const q=new THREE.Mesh(new THREE.BoxGeometry(.44,.06,.6),rm2);q.rotation.x=k*PI/5;s.add(q)}
 const cal=new THREE.Mesh(new THREE.BoxGeometry(.06,.2,.3),M(0xd01818));cal.position.set(sx*.22,.19,.13);p.add(s,cal);g.add(p);g.wh.push({p,s,f:sz>0,y0:.52,r:.52})}
 g.tlm=tlm;g.tk=1;dress(g,1);addTowPlatform(g);return g}
-{const t=regCar(mkTruck(0xeeeeee),'tk1');t.position.set(24,0,-3.5);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;scene.add(t);cars.push(t)}
+{const t=regCar(mkTowTruck(),'tk1');t.position.set(24,0,-3.5);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;scene.add(t);cars.push(t)}
 function mkChar(col,cap,cape,pl){const g=new THREE.Group(),A=(q,pa)=>{q.castShadow=true;(pa||g).add(q);return q},bx=(w,h,d,m,x,y,z,pa)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);return A(q,pa)},sp=(r,m,x,y,z,pa)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),m);q.position.set(x,y,z);return A(q,pa)};
 const sk=M([0xd9a47a,0xc68a5c,0xe8b88e,0xa8714a][pl?0:(R()*4)|0],{roughness:.7}),bk=M(0x111111),wh=M(0xffffff),gold=M(0xe8b020,{metalness:.9,roughness:.25}),robe=cap?M(pl?0xf4f1e8:new THREE.Color(col).lerp(new THREE.Color(0xf2efe6),.7),{roughness:.8}):M(col,{roughness:.8});
 let hc=wh;if(cap&&!pl&&R()<.35){if(!window.SHM){const c=document.createElement('canvas');c.width=c.height=32;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,32,32);x.fillStyle='#c4202a';for(let i=0;i<4;i++)for(let j=0;j<4;j++)if((i+j)%2==0)x.fillRect(i*8,j*8,8,8);window.SHM=new THREE.CanvasTexture(c)}hc=M(0xffffff,{map:window.SHM})}
@@ -639,7 +639,7 @@ for(const o of circs){const dx=q.x-o.x,dz=q.z-o.z,m=o.r+rr,d2=dx*dx+dz*dz;if(d2<
 if(ow){const S=Math.sin(ow.h),C=Math.cos(ow.h),rr=ow.tk?1.05:1,offs=ow.tk?[-2,-.7,.7,2]:[-1.5,0,1.5];for(const o of offs){const q={x:p.x+S*o,z:p.z+C*o},x0=q.x,z0=q.z;if(res(q,rr)){const dx=q.x-x0,dz=q.z-z0;p.x+=dx;p.z+=dz;c+=Math.hypot(dx,dz)}}}
 else{const x0=p.x,z0=p.z;if(res(p,r))c+=Math.hypot(p.x-x0,p.z-z0)||.01}
 const cc=q=>(q.tk?[-2,-.7,.7,2]:[-1.5,0,1.5]).map(o=>[q.position.x+Math.sin(q.h)*o,q.position.z+Math.cos(q.h)*o]);
-for(const q of cars){if(q===ow)continue;const qc=cc(q);
+for(const q of cars){if(q===ow||q.towedBy||(ow&&ow.towedCar===q))continue;const qc=cc(q);
 if(ow){for(const a of cc(ow))for(const b of qc){const dx=a[0]-b[0],dz=a[1]-b[1],d2=dx*dx+dz*dz;if(d2<5.76){const d=Math.sqrt(d2)||.01,s=2.4-d;p.x+=dx/d*s*.5;p.z+=dz/d*s*.5;c+=s*.5;ow.s*=.9}}}
 else for(const b of qc){const dx=p.x-b[0],dz=p.z-b[1],m=1.25+r,d2=dx*dx+dz*dz;if(d2<m*m){const d=Math.sqrt(d2)||.01;p.x=b[0]+dx/d*m;p.z=b[1]+dz/d*m;c+=.01}}}
 return c}
@@ -662,6 +662,37 @@ const p=new THREE.Group(),sp=new THREE.Group();p.position.set(sx*.86,.41,zz);con
 for(let k=0;k<3;k++){const q=new THREE.Mesh(new THREE.BoxGeometry(.31,.05,.5),M(0x9a9da3));q.rotation.x=k*PI/3;sp.add(q)}
 p.add(sp);g.add(p);g.wh.push({p,s:sp,f:sz>0,y0:.41,r:.41})}
 g.tlm=tlm;g.tk=1;dress(g,1);return g}
+function mkTowTruck(){const g=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color:0xd3d9df,metalness:.48,roughness:.32,clearcoat:.8,clearcoatRoughness:.12,envMap:ENV,envMapIntensity:1.1}),glass=M(0x152633,{metalness:.8,roughness:.12}),rub=M(0x121416,{roughness:.85}),metal=M(0x88919a,{metalness:.9,roughness:.3}),dark=M(0x292f35,{metalness:.65,roughness:.5}),head=M(0xfff0bd,{emissive:0xffe5a0,emissiveIntensity:1.15}),tail=M(0xd72323,{emissive:0x770808,emissiveIntensity:.7});
+const bx=(w,h,d,m,x,y,z,p=g)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q};
+const ext=(pts,w,m,bv)=>{const sh=new THREE.Shape();pts.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));const ge=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:3});ge.translate(0,0,-w/2);ge.rotateY(-PI/2);const q=new THREE.Mesh(ge,m);q.castShadow=true;q.receiveShadow=true;g.add(q);return q};
+// Independent medium-duty cab, ladder chassis and tilting recovery deck; it is not the Hilux pickup model.
+bx(1.75,.34,6.1,dark,0,.62,-1.05);for(const x of[-.72,.72])bx(.14,.28,6.2,metal,x,.56,-1.02);
+ext([[-.05,.55],[-.05,1.42],[.12,1.72],[.48,1.96],[1.66,1.96],[2.28,1.32],[2.48,1.2],[2.48,.55]],1.92,paint,.07);
+bx(1.82,.42,1.35,paint,0,.82,2.52);bx(1.82,.1,.16,dark,0,.58,2.97);bx(1.9,.2,.16,metal,0,.74,2.97);
+bx(1.02,.36,.06,dark,0,1.04,3.015);for(let i=0;i<8;i++)bx(.045,.31,.015,metal,-.43+i*.123,1.04,3.055);
+for(const x of[-1,1]){bx(.43,.2,.08,head,x*.65,1.16,3.02);bx(.25,.12,.08,head,x*.72,.87,3.02);bx(.38,.09,.08,dark,x*.68,.66,3.03);
+bx(.04,.44,.74,glass,x*.968,1.56,1.24);bx(.04,.05,.82,metal,x*.985,1.76,1.18);bx(.04,.05,.82,metal,x*.985,1.34,1.18);
+bx(.07,.08,.54,paint,x*1.12,1.5,2.12);bx(.05,.06,.36,dark,x*1.31,1.55,2.18);bx(.035,.035,.23,glass,x*1.34,1.55,2.18);
+bx(.07,.08,.06,metal,x*1.015,1.08,.56);bx(.03,.16,.03,dark,x*1.02,.97,.56);
+const mirror=new THREE.Group();mirror.position.set(x*1.02,1.62,2.12);bx(.16,.18,.12,paint,x*.16,0,0,mirror);bx(.012,.12,.08,glass,x*.16,.01,.067,mirror);g.add(mirror)}
+const wind=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.62),glass);wind.position.set(0,1.62,2.13);wind.rotation.x=-.35;g.add(wind);
+bx(1.35,.32,.045,glass,0,1.6,-.085);
+for(const x of[-.53,.53]){const seat=bx(.42,.52,.45,dark,x,1.04,.5);seat.rotation.x=-.08;bx(.34,.08,.3,metal,x,.79,.57)}
+bx(.42,.035,.42,dark,0,1.03,.86);const wheel=new THREE.Mesh(new THREE.TorusGeometry(.19,.035,6,16),metal);wheel.position.set(.35,1.27,1.04);wheel.rotation.y=PI/2;g.add(wheel);
+// Rear steel subframe, hazard-striped side rails and hinged loading ramps.
+for(const x of[-.89,.89]){bx(.12,.25,4.55,metal,x,1.03,-2.62);bx(.09,.15,4.38,paint,x,1.19,-2.56);
+for(let z=-4.5;z<-.45;z+=.42)bx(.11,.08,.055,dark,x,1.29,z)}
+bx(1.92,.17,.19,metal,0,.97,-4.88);bx(1.92,.16,.18,metal,0,.97,-.34);
+bx(1.68,.11,4.45,dark,0,1.2,-2.58);for(let z=-4.62;z<-.45;z+=.3)bx(1.66,.018,.045,metal,0,1.263,z);
+const stripe=M(0xf1bd32,{roughness:.58});for(const x of[-.82,.82])for(let i=0;i<8;i++){const m=bx(.018,.014,.28,stripe,x,1.282,-4.35+i*.48);m.rotation.y=x<0?.35:-.35}
+for(const x of[-.72,.72]){bx(.22,.2,.12,tail,x,.98,-4.99);bx(.08,.2,.1,head,x,.98,3.08)}
+// Three axles, six visible wheels, metal hubs and lug details.
+g.wh=[];for(const z of[1.65,-1.55,-2.82])for(const x of[-1,1]){const p=new THREE.Group(),s=new THREE.Group();p.position.set(x,.52,z);
+const tire=new THREE.Mesh(new THREE.CylinderGeometry(.51,.51,.34,20),rub);tire.rotation.z=PI/2;tire.castShadow=true;
+const hub=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.36,16),metal);hub.rotation.z=PI/2;s.add(tire,hub);
+for(let k=0;k<8;k++){const lug=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.025,7),dark);lug.rotation.z=PI/2;lug.position.set(x>0?.19:-.19,.31*Math.sin(k*PI/4),.31*Math.cos(k*PI/4));s.add(lug)}
+p.add(s);g.add(p);g.wh.push({p,s,f:z>0,y0:.52,r:.51})}
+addTowPlatform(g);g.tk=1;g.flatbed=1;g.tlm=tail;return g}
 function mkSedan(col){const g=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color:col,metalness:.6,roughness:.22,clearcoat:1,clearcoatRoughness:.05,envMap:ENV,envMapIntensity:1.4}),glass=M(0x0a1118,{metalness:.95,roughness:.05,envMap:ENV,envMapIntensity:1.6}),blk=M(0x0c0c0c,{roughness:.6}),chr=M(0xd8dde4,{metalness:1,roughness:.2}),hm=M(0xeaf4ff,{emissive:0xcfe6ff,emissiveIntensity:1.6}),tlm=M(0xff2020,{emissive:0xff0000,emissiveIntensity:1.2}),rim=M(0x2a2d33,{metalness:.9,roughness:.35});
 const ext=(sh,w,mat,bv)=>{const geo=new THREE.ExtrudeGeometry(sh,{depth:w,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:6,curveSegments:16});geo.translate(0,0,-w/2);geo.rotateY(-PI/2);const m=new THREE.Mesh(geo,mat);m.castShadow=true;g.add(m)},bx=(w,h,d,m,x,y,z)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;g.add(q)},Sh=()=>new THREE.Shape();
 let s=Sh();s.moveTo(-2.5,.42);s.lineTo(-2.5,.92);s.quadraticCurveTo(-2.45,1.02,-2,1.04);s.lineTo(-1.1,1.05);s.lineTo(1,1.05);s.quadraticCurveTo(1.9,1.03,2.5,.82);s.lineTo(2.5,.46);s.quadraticCurveTo(2.45,.4,2.2,.4);s.lineTo(-2.2,.4);s.quadraticCurveTo(-2.5,.4,-2.5,.42);ext(s,1.62,paint,.12);
@@ -695,22 +726,24 @@ function tagsUpd(){if(++tgN%2)return;_tr.length=0;const W_=innerWidth,H_=innerHe
   r.tg.position.y+=(r.base+k*1.3-r.tg.position.y)*.35;placed.push({x:r.x,y:r.y-k*r.h*1.08,w:r.w,h:r.h})}}
 function nameTag(n){const c=document.createElement('canvas');c.width=256;c.height=64;const x=c.getContext('2d');x.fillStyle='rgba(20,14,8,.72)';x.beginPath();x.rect(4,6,248,46);x.fill();x.fillStyle='#ffe2a8';let f=34;do{x.font='bold '+f+'px system-ui,Tahoma,sans-serif'}while(x.measureText(n).width>232&&(f-=2)>14);x.textAlign='center';x.textBaseline='middle';x.fillText(n,128,30);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false}));s.scale.set(4.8,1.2,1);s.position.y=3.3;s.renderOrder=10;return s}
 let prevCar=null;
+let lastTowDrop=null;
 function towFrame(dt){for(const c of cars){if(!c.towPlatform)continue;c.towPlatform.rotation.x+=(c.towTarget-c.towPlatform.rotation.x)*Math.min(1,dt*4);
 if(c.towedCar&&c.towProgress!==undefined){const q=c.towedCar,p=Math.min(1,c.towProgress+dt/1.1),u=p*p*(3-2*p);c.towProgress=p;
-const to=c.towUnloading?toWorld(c,0,-3.8):toWorld(c,0,-1.65),fy=c.towUnloading?H(to[0],to[1]):c.position.y+1.53;
+const to=c.towUnloading?toWorld(c,0,-5.7):toWorld(c,0,-2.55),fy=c.towUnloading?H(to[0],to[1]):c.position.y+1.3;
 q.position.set(c.towStart.x+(to[0]-c.towStart.x)*u,c.towStart.y+(fy-c.towStart.y)*u,c.towStart.z+(to[1]-c.towStart.z)*u);q.h=c.h;q.rotation.y=c.h;q.s=0;
-if(p>=1){if(c.towUnloading){q.towedBy=null;q.position.set(to[0],H(to[0],to[1]),to[1]);c.towedCar=null;toast('🚘 تم إنزال السيارة من السطحة',2)}else toast('🚘 تم تحميل السيارة على السطحة',2);c.towLoading=null;c.towUnloading=null;c.towProgress=undefined;c.towTarget=0;c.towBusy=0}}
-else if(c.towedCar){const q=c.towedCar,p=toWorld(c,0,-1.65);q.position.set(p[0],c.position.y+1.53,p[1]);q.h=c.h;q.rotation.y=c.h;q.s=0}}}
-function towDropNow(c){c.towBusy=0;c.towTarget=0;c.towProgress=undefined;c.towLoading=null;c.towUnloading=null;const q=c.towedCar;if(!q)return;c.towedCar=null;q.towedBy=null;const p=toWorld(c,0,-3.8);q.position.set(p[0],H(p[0],p[1]),p[1]);q.h=c.h;q.rotation.y=c.h;q.s=0}
-function nearestTowTarget(c){let best=null,bd=Infinity;for(const q of cars){if(q===c||q.nogo||q.ai||q.own||q.towedBy||q.ap||Math.abs(q.s||0)>2)continue;const p=toLocal(c,q.position.x,q.position.z),d=Math.hypot(p[0],p[1]+3.6);if(Math.abs(p[0])<1.8&&p[1]<-.8&&p[1]>-6.5&&d<bd){bd=d;best=q}}return best}
-function towAction(){const c=car;if(!c||!c.tk||!c.towPlatform||c.towBusy)return;if(Math.abs(c.s)>1.5){toast('أوقف السطحة قبل تحميل السيارة أو إنزالها',2);return}if(c.towedCar){const q=c.towedCar;c.towBusy=1;c.towUnloading=q;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.5;return}
-const q=nearestTowTarget(c);if(!q){toast('اقترب بالسطحة من مؤخرة سيارة متوقفة',2);return}c.towBusy=1;c.towLoading=q;c.towedCar=q;q.towedBy=c.cid;q.s=0;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.5}
+if(p>=1){if(c.towUnloading){q.towedBy=null;q.position.set(to[0],H(to[0],to[1]),to[1]);lastTowDrop={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+c.h.toFixed(2)};c.towedCar=null;toast('🚘 تم إنزال السيارة من السطحة',2)}else toast('🚘 تم تحميل السيارة على السطحة',2);c.towLoading=null;c.towUnloading=null;c.towProgress=undefined;c.towTarget=0;c.towBusy=0}}
+else if(c.towedCar){const q=c.towedCar,p=toWorld(c,0,-2.55);q.position.set(p[0],c.position.y+1.3,p[1]);q.h=c.h;q.rotation.y=c.h;q.s=0}}}
+function towDropNow(c){c.towBusy=0;c.towTarget=0;c.towProgress=undefined;c.towLoading=null;c.towUnloading=null;const q=c.towedCar;if(!q)return;c.towedCar=null;q.towedBy=null;const p=toWorld(c,0,-5.7);q.position.set(p[0],H(p[0],p[1]),p[1]);q.h=c.h;q.rotation.y=c.h;q.s=0;lastTowDrop={c:q.cid,x:+p[0].toFixed(2),z:+p[1].toFixed(2),h:+c.h.toFixed(2)}}
+function nearestTowTarget(c){let best=null,bd=Infinity;for(const q of cars){if(q===c||q.nogo||q.ai||q.own||q.towedBy||q.ap||Math.abs(q.s||0)>2)continue;const p=toLocal(c,q.position.x,q.position.z),d=Math.hypot(p[0],p[1]+5.7);if(Math.abs(p[0])<1.8&&p[1]<-4.2&&p[1]>-8.5&&d<bd){bd=d;best=q}}return best}
+function towAction(){const c=car;if(!c||!c.flatbed||!c.towPlatform||c.towBusy)return;if(Math.abs(c.s)>1.5){toast('أوقف السطحة قبل تحميل السيارة أو إنزالها',2);return}if(c.towedCar){const q=c.towedCar;c.towBusy=1;c.towUnloading=q;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.22;return}
+const q=nearestTowTarget(c);if(!q){toast('ارجع بالسطحة حتى تصبح السيارة خلف المنصة',2);return}c.towBusy=1;c.towLoading=q;c.towedCar=q;q.towedBy=c.cid;q.s=0;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.22}
 const TOWB=document.getElementById('tow');TOWB.addEventListener('pointerdown',e=>{e.preventDefault();towAction()});
 function sendPres(t){if(!ROOM||!ME||t-lastPS<.15)return;lastPS=t;const c=car,o=c||P,cid=c&&c.cid&&!c.nogo?c.cid:null;
 const d={n:ME,st:window.PSTYLE||'thobe',x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),h:+(c?c.h:P.rotation.y).toFixed(2),c:cid,s:+(c?c.s:Math.hypot(P.vx||0,P.vz||0)).toFixed(1)};
 if(c&&c.towedCar){const q=c.towedCar;d.tw={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+(q.h||0).toFixed(2)}}
+if(lastTowDrop)d.tu=lastTowDrop;
 if(prevCar&&prevCar!==cid){const pc=CARMAP.get(prevCar);if(pc)d.pk={c:prevCar,x:+pc.position.x.toFixed(2),z:+pc.position.z.toFixed(2),h:+(pc.h||0).toFixed(2)}}
-prevCar=cid;ROOM.presence(d).catch(()=>{})}
+prevCar=cid;ROOM.presence(d).catch(()=>{});if(d.tu)lastTowDrop=null}
 // v25: server car registry -> local cars. own = id of the remote driver; parked cars are placed once per server version.
 const NETB={tx:0,rx:0},PINGAT={};let NETRTT=null;
 let MYID='',NETCARS=[],NETP=new Map(),NETC=new Map(),LASTSIG='',LASTSENT=0,LASTSTATIC='',PINGN=0,PONGN=0,NETMODE=0,WSX=null,WSR=0,WSTRY=0,WSCONN=0,ROOMSTART=0;
@@ -742,7 +775,7 @@ if(!e.ea&&e.g.scale.x!==.65)e.g.scale.setScalar(.65);   // an interrupted animat
 const ea=e.ea;if(ea)ea.t+=dt*ANIMK;
 if(cr&&cr===car){e.g.visible=false;e.ea=null}
 else if(cr&&!cr.nogo){cr.position.set(e.x,H(e.x,e.z),e.z);cr.rotation.y=e.h;cr.h=e.h;cr.rm=T;cr.s=q.s||0;for(const w of cr.wh)w.s.rotation.x+=cr.s*dt/(w.r||.47);
-if(twid){const target=CARMAP.get(twid);if(target){const p=toWorld(cr,0,-1.65);target.position.set(p[0],cr.position.y+1.53,p[1]);target.h=cr.h;target.rotation.y=cr.h;target.s=0;target.towedBy=cid}}
+if(twid){const target=CARMAP.get(twid);if(target){const p=toWorld(cr,0,-2.55);target.position.set(p[0],cr.position.y+1.3,p[1]);target.h=cr.h;target.rotation.y=cr.h;target.s=0;target.towedBy=cid}}
  if(ea&&ea.m===1){const o=ePose(cr,ea.S,ea.t);applyPose(e.g,cr,o);setDoor(cr,o.door);if((o.done&&(!cr.door||cr.door.ang<.08))||ea.t>3.5){e.ea=null;e.g.visible=false;e.g.scale.setScalar(.65)}}
  else e.g.visible=false}
 else{if(ea&&ea.m===2){const o=xPose(ea.car,ea.t);applyPose(e.g,ea.car,o);setDoor(ea.car,o.door);if((o.done&&(!ea.car.door||ea.car.door.ang<.08))||ea.t>3.5){e.ea=null;e.g.scale.setScalar(.65)}}
@@ -758,14 +791,17 @@ const dm=new THREE.Mesh(new THREE.SphereGeometry(6.5,28,14,0,PI*2,0,PI/2),M(0xf4
 for(const sx of[-1,1])for(const sz of[-1,1]){const mx=x0+sx*12,mz=z0+sz*12,t=new THREE.Mesh(new THREE.CylinderGeometry(1,1.3,26,16),cr);t.position.set(mx,13,mz);t.castShadow=true;scene.add(t);const bl=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.6,.6,16),gd);bl.position.set(mx,21,mz);scene.add(bl);const cp=new THREE.Mesh(new THREE.ConeGeometry(1.2,4,16),gd);cp.position.set(mx,28,mz);scene.add(cp);const gl=new THREE.Mesh(new THREE.CylinderGeometry(1.02,1.02,1.2,16),new THREE.MeshBasicMaterial({color:0x58e08a}));gl.position.set(mx,24.5,mz);scene.add(gl);circs.push({x:mx,z:mz,r:1.4})}}
 // v15: real Hilux model
 let HLX=null;
-function addTowPlatform(g){const deck=new THREE.Group(),mat=M(0x69717a,{metalness:.78,roughness:.48}),edge=M(0x282e35,{metalness:.5,roughness:.6}),roller=M(0xaab2bb,{metalness:.9,roughness:.28}),bx=(w,h,d,m,x,y,z,p)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;p.add(q);return q};
-deck.position.set(0,1.53,-.45);bx(1.72,.1,2.4,mat,0,0,-1.05,deck);
-for(const s of[-1,1]){bx(.07,.13,2.4,edge,s*.83,.09,-1.05,deck);bx(.22,.14,.12,edge,s*.65,.1,.08,deck);const r=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.94,12),roller);r.rotation.z=PI/2;r.position.set(0,.01,-2.16);deck.add(r)}
-g.add(deck);g.towPlatform=deck;g.towAngle=0;g.towTarget=0;g.towedCar=null;g.towBusy=0}
-function swapTruck(t,tint){while(t.children.length)t.remove(t.children[0]);const m=HLX.clone(true);m.scale.setScalar(5.3);m.position.y=.162*5.3;if(tint)m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(tint)}});t.add(m);addTowPlatform(t);t.wh=[];t.glow=null;t.tlm=null}
+function addTowPlatform(g){const deck=new THREE.Group(),bed=M(0x30363c,{metalness:.63,roughness:.48}),edge=M(0x717a83,{metalness:.86,roughness:.32}),roller=M(0xb4bdc5,{metalness:.95,roughness:.24}),warning=M(0xf0b82c,{metalness:.35,roughness:.5}),bx=(w,h,d,m,x,y,z,p)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;q.receiveShadow=true;p.add(q);return q};
+deck.position.set(0,1.3,-.25);bx(1.78,.11,4.52,bed,0,0,-2.25,deck);
+for(const s of[-1,1]){bx(.11,.18,4.52,edge,s*.91,.11,-2.25,deck);bx(.16,.12,.12,edge,s*.72,.12,.06,deck);
+for(let i=0;i<9;i++)bx(.012,.018,.28,warning,s*.84,.205,-4.18+i*.46,deck)}
+for(let i=0;i<15;i++)bx(1.7,.018,.045,edge,0,.065,-.18-i*.28,deck);
+const hinge=new THREE.Mesh(new THREE.CylinderGeometry(.095,.095,1.85,12),roller);hinge.rotation.z=PI/2;hinge.position.set(0,0,-4.48);deck.add(hinge);
+for(const s of[-1,1]){const ramp=new THREE.Group();ramp.position.set(s*.55,.02,-4.49);ramp.rotation.x=-.04;deck.add(ramp);bx(.48,.08,.72,edge,0,0,-.34,ramp);for(let i=0;i<4;i++)bx(.4,.02,.035,warning,0,.052,-.12-i*.16,ramp)}
+g.add(deck);g.towPlatform=deck;g.towTarget=0;g.towedCar=null;g.towBusy=0}
+function swapTruck(t,tint){while(t.children.length)t.remove(t.children[0]);const m=HLX.clone(true);m.scale.setScalar(5.3);m.position.y=.162*5.3;if(tint)m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(tint)}});t.add(m);t.wh=[];t.glow=null;t.tlm=null}
 function useHilux(){if(HLX||!window.HILUX_GLB||!THREE.GLTFLoader)return;try{const bin=atob(window.HILUX_GLB),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
 new THREE.GLTFLoader().parse(u.buffer,'',gltf=>{HLX=gltf.scene;HLX.traverse(o=>{if(o.isMesh){o.castShadow=true;const m=o.material;if(m.map){m.map.encoding=THREE.LinearEncoding;m.map.anisotropy=4}m.envMap=ENV;m.envMapIntensity=1.1;m.roughness=.8;m.needsUpdate=true}});
-cars.filter(c=>c.tk).forEach(t=>swapTruck(t));
 const t=new THREE.Group();t.position.set(-80,0,-3);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;t.tk=1;scene.add(t);regCar(t,'hx1');cars.push(t);applySaved(t);swapTruck(t,0xb4bdc9)},()=>{})}catch(e){}}
 useHilux();
 // v16: camels + bedouin camp
@@ -970,7 +1006,7 @@ const fail=()=>{WSCONN=0;res(false)};
 ws.onopen=()=>{ok=true;clearTimeout(to);WSCONN=0;{const _s=ws.send.bind(ws);ws.send=d=>{NETB.tx+=d.length;return _s(d)}}WSX=ws;WSTRY=0;NETMODE=1;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();LASTSTATIC='';LASTSIG='';LASTSENT=0;ws.send(JSON.stringify({t:'h',k:NETKEY}));
 ROOM={presence:o=>{const nop={catch(){}};if(ws.readyState!==1)return nop;const now=performance.now(),m=Object.assign({},o),stat=o.n+'|'+o.st;
 if(stat===LASTSTATIC){delete m.n;delete m.st}                       // name + look are sent only when they change
-m.vo=VOICE.vo;m.mk=VOICE.mk;const sig=m.x+','+m.z+','+m.h+','+m.s+','+m.c+','+m.vo+','+m.mk+','+JSON.stringify(m.tw||null);
+m.vo=VOICE.vo;m.mk=VOICE.mk;const sig=m.x+','+m.z+','+m.h+','+m.s+','+m.c+','+m.vo+','+m.mk+','+JSON.stringify(m.tw||null)+','+JSON.stringify(m.tu||null);
 if(!m.pk&&stat===LASTSTATIC&&sig===LASTSIG&&now-LASTSENT<5000)return nop;   // nothing changed: only a slow 5 s refresh. Liveness is NOT decided by this: the server uses the real connection (ping/pong)
 LASTSTATIC=stat;LASTSIG=sig;LASTSENT=now;ws.send(JSON.stringify({t:'p',d:m}));return nop}};res(true)};
 ws.onmessage=e=>{try{NETB.rx+=e.data.length;const m=JSON.parse(e.data);if(WSX!==ws)return;
@@ -1086,7 +1122,7 @@ fbI.style.width=Math.max(0,c.fuel/cap*100)+'%';fuelT.textContent='⛽ '+c.fuel.t
 const near=FUELP&&Math.hypot(c.position.x-FUELP.x,c.position.z-FUELP.z)<3.4&&Math.abs(c.s)<4,open=FPL.style.display==='flex';
 fpb.textContent='⛽ تعبئة البنزين';fpb.style.display=near&&!open?'block':'none';FUELP.ring.material.opacity=.5+.3*Math.sin(T*3);if(open){if(!near)FPL.style.display='none';else c.s=0}
 feb.textContent='🚚 بنزين طوارئ · $150';feb.style.display=(c.fuel<=0&&Math.abs(c.s)<2&&!c.ap)?'block':'none';
-igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف المحرك':'🔑 تشغيل المحرك';igb.className=c.ign?'on':'';TOWB.style.display=c.tk?'block':'none';TOWB.disabled=!!c.towBusy;if(c.tk)TOWB.textContent=c.towBusy?'⏳ جارٍ تحريك المنصة…':c.towedCar?'⬇ إنزال السيارة':'⬆ تحميل سيارة'}
+igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف المحرك':'🔑 تشغيل المحرك';igb.className=c.ign?'on':'';TOWB.style.display=c.flatbed?'block':'none';TOWB.disabled=!!c.towBusy;if(c.flatbed)TOWB.textContent=c.towBusy?'⏳ جارٍ تحريك المنصة…':c.towedCar?'⬇ إنزال السيارة':'⬆ تحميل سيارة'}
 // ---------- enter / exit animation
 // ---------- settings
 const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),QP=[{pr:1,sh:0,fog:300,npc:70},{pr:1.5,sh:1024,fog:420,npc:90},{pr:2,sh:2048,fog:520,npc:110}];

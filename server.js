@@ -66,7 +66,9 @@ const num=v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e5?Math.round(v*100)
 
 // ---- car registry: id -> pose and version, plus optional driver owner (o) and tow reservation (t) ----
 // Release: the car stays where it was left (pose is kept) and every client is told (v changes) so they all see the same parked car.
-function towRelease(peer){const id=peer.tow;peer.tow=null;if(!id)return;const k=cars.get(id);if(!k||k.t!==peer.id)return;k.t=null;k.v++;k.m=peer.id;dirty=true}
+function towRelease(peer,pose){const id=peer.tow;peer.tow=null;if(!id)return;const k=cars.get(id);if(!k||k.t!==peer.id)return;
+ if(pose&&pose.c===id&&[pose.x,pose.z,pose.h].every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e5)){k.x=num(pose.x);k.z=num(pose.z);k.h=num(pose.h)}
+ k.t=null;k.v++;k.m=peer.id;dirty=true}
 function carRelease(peer,pk){towRelease(peer);const id=peer.car;peer.car=null;if(!id)return;const k=cars.get(id);if(!k||k.o!==peer.id)return;
  k.o=null;if(pk&&pk.c===id){k.x=num(pk.x);k.z=num(pk.z);k.h=num(pk.h)}k.v++;k.m=peer.id;dirty=true}
 // Claim: succeeds if the car is free, already ours, or its owner is gone/inactive; loaded cars remain reserved.
@@ -87,6 +89,7 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  if(m.t!=='p'||!m.d||typeof m.d!=='object')return;
  if(now-peer.last<40)return;peer.last=now;const d=m.d;
  let c=typeof d.c==='string'&&ID_RE.test(d.c)?d.c:null;
+ if(peer.tow&&d.tu&&typeof d.tu==='object'&&d.tu.c===peer.tow)towRelease(peer,d.tu);
  if(peer.car&&c!==peer.car)carRelease(peer,d.pk&&typeof d.pk==='object'?d.pk:null);
  if(c&&peer.car!==c){const r=carClaim(peer,c,d);if(r!==true){send(peer.socket,JSON.stringify({t:'d',c,o:typeof r==='string'?r:null}));c=null}}
  else if(c){const k=cars.get(c);if(k){k.x=num(d.x);k.z=num(d.z);k.h=num(d.h)}}
