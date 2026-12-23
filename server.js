@@ -24,9 +24,12 @@
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||3000,DIR=__dirname;
 const FILES={'index.html':'text/html; charset=utf-8','game.js':'text/javascript; charset=utf-8','engine-sound.js':'text/javascript; charset=utf-8','hilux-model.js':'text/javascript; charset=utf-8'};
+const VENDOR={'/vendor/three.min.js':['node_modules','three','build','three.min.js'],'/vendor/GLTFLoader.js':['node_modules','three','examples','js','loaders','GLTFLoader.js']};
 // index.html / game.js must never be served stale: the client and server share a protocol and are deployed together.
 const NOCACHE={'index.html':1,'game.js':1};
 const server=http.createServer((req,res)=>{let u=(req.url||'/').split('?')[0];try{u=decodeURIComponent(u)}catch(e){}if(u==='/')u='/index.html';const f=u.slice(1);
+ if(u==='/favicon.ico'){res.writeHead(204);res.end();return}
+ if(VENDOR[u]){const parts=VENDOR[u];fs.readFile(path.join(DIR,...parts),(e,d)=>{if(e){res.writeHead(404);res.end('missing vendor file');return}res.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8','Cache-Control':'public, max-age=86400'});res.end(d)});return}
  if(!Object.prototype.hasOwnProperty.call(FILES,f)){res.writeHead(404);res.end('not found');return}
  fs.readFile(path.join(DIR,f),(e,d)=>{if(e){res.writeHead(404);res.end('missing');return}res.writeHead(200,{'Content-Type':FILES[f],'Cache-Control':NOCACHE[f]?'no-cache':'public, max-age=300'});res.end(d)})});
 
@@ -61,13 +64,15 @@ function parse(peer){const b=peer.buf;if(b.length<2)return null;const op=b[0]&15
  const m=b.slice(off,off+4),data=Buffer.alloc(len);for(let i=0;i<len;i++)data[i]=b[off+4+i]^m[i&3];peer.buf=b.slice(off+4+len);return{op,data}}
 const num=v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e5?Math.round(v*100)/100:0;
 
-// ---- car registry: id -> {o:ownerPeerId|null, x,z,h (last known / parked pose), v:version (bumped on every release), m:peerId that last changed it} ----
+// ---- car registry: id -> pose and version, plus optional driver owner (o) and tow reservation (t) ----
 // Release: the car stays where it was left (pose is kept) and every client is told (v changes) so they all see the same parked car.
-function carRelease(peer,pk){const id=peer.car;peer.car=null;if(!id)return;const k=cars.get(id);if(!k||k.o!==peer.id)return;
+function towRelease(peer){const id=peer.tow;peer.tow=null;if(!id)return;const k=cars.get(id);if(!k||k.t!==peer.id)return;k.t=null;k.v++;k.m=peer.id;dirty=true}
+function carRelease(peer,pk){towRelease(peer);const id=peer.car;peer.car=null;if(!id)return;const k=cars.get(id);if(!k||k.o!==peer.id)return;
  k.o=null;if(pk&&pk.c===id){k.x=num(pk.x);k.z=num(pk.z);k.h=num(pk.h)}k.v++;k.m=peer.id;dirty=true}
-// Claim: succeeds if the car is free, already ours, or its owner is gone/inactive (presence expired).
+// Claim: succeeds if the car is free, already ours, or its owner is gone/inactive; loaded cars remain reserved.
 function carClaim(peer,id,d){let k=cars.get(id);
  if(!k){if(cars.size>=MAX_CARS)return null;k={o:null,x:0,z:0,h:0,v:0,m:null};cars.set(id,k)}
+ if(k.t&&k.t!==peer.id)return k.t;
  if(k.o&&k.o!==peer.id){const ow=peers.get(k.o);if(ow&&ow.p)return k.o;k.o=null}
  k.o=peer.id;peer.car=id;k.x=num(d.x);k.z=num(d.z);k.h=num(d.h);dirty=true;return true}
 
@@ -85,16 +90,23 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  if(peer.car&&c!==peer.car)carRelease(peer,d.pk&&typeof d.pk==='object'?d.pk:null);
  if(c&&peer.car!==c){const r=carClaim(peer,c,d);if(r!==true){send(peer.socket,JSON.stringify({t:'d',c,o:typeof r==='string'?r:null}));c=null}}
  else if(c){const k=cars.get(c);if(k){k.x=num(d.x);k.z=num(d.z);k.h=num(d.h)}}
+ let tw=null;
+ if(c&&d.tw&&typeof d.tw==='object'&&typeof d.tw.c==='string'&&ID_RE.test(d.tw.c)&&d.tw.c!==c&&[d.tw.x,d.tw.z,d.tw.h].every(v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e5)){
+  const id=d.tw.c;let k=cars.get(id);if(!k&&cars.size<MAX_CARS){k={o:null,x:0,z:0,h:0,v:0,m:null,t:null};cars.set(id,k)}
+  if(k&&(!k.o||k.o===peer.id)&&(!k.t||k.t===peer.id)){if(peer.tow&&peer.tow!==id)towRelease(peer);k.t=peer.id;peer.tow=id;k.x=num(d.tw.x);k.z=num(d.tw.z);k.h=num(d.tw.h);k.m=peer.id;tw={c:id,x:k.x,z:k.z,h:k.h};dirty=true}
+  else send(peer.socket,JSON.stringify({t:'td',c:id}));
+ }
+ if(peer.tow&&(!tw||tw.c!==peer.tow))towRelease(peer);
  if(d.n!==undefined)peer.n=String(d.n||'Player').replace(/[<>&"]/g,'').slice(0,14);
  if(d.st!==undefined)peer.st=String(d.st||'thobe').replace(/[^a-z]/g,'').slice(0,10);
- const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0};
+ const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,tw};
  if(!peer.p||JSON.stringify(peer.p)!==JSON.stringify(np)){peer.p=np;dirty=true}}   // an identical presence changes nothing
 
 // A reconnecting client (same page, new socket) presents the same token: its old session is replaced and its car ownership is handed over.
 function hello(peer,k){if(typeof k!=='string'||!KEY_RE.test(k)||peer.k)return;peer.k=k;
  for(const o of [...peers.values()]){if(o===peer||o.k!==k)continue;
   if(o.car){const c=cars.get(o.car);if(c&&c.o===o.id){c.o=peer.id;peer.car=o.car;o.car=null}}
-  if(!peer.p&&o.p)peer.p=o.p;peer.n=o.n;peer.st=o.st;
+  if(o.tow)towRelease(o);if(!peer.p&&o.p)peer.p=o.p;peer.n=o.n;peer.st=o.st;
   peers.delete(o.id);dirty=true;if(!o.dead){send(o.socket,JSON.stringify({t:'k'}));try{o.socket.end()}catch(e){}setTimeout(()=>{try{o.socket.destroy()}catch(e){}},500)}}}
 
 const carObj=(c,k)=>({c,o:k.o,x:k.x,z:k.z,h:k.h,v:k.v,m:k.m});
@@ -125,7 +137,7 @@ server.on('upgrade',(req,socket)=>{const key=req.headers['sec-websocket-key'];if
  if([...peers.values()].filter(p=>!p.dead).length>=MAX_PLAYERS){socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');socket.destroy();return}
  const acc=crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+acc+'\r\n\r\n');
- const id='p'+(nid++),peer={id,socket,p:null,pt:0,car:null,k:null,n:'Player',st:'thobe',needFull:true,buf:Buffer.alloc(0),last:0,seen:Date.now()};peers.set(id,peer);
+ const id='p'+(nid++),peer={id,socket,p:null,pt:0,car:null,tow:null,k:null,n:'Player',st:'thobe',needFull:true,buf:Buffer.alloc(0),last:0,seen:Date.now()};peers.set(id,peer);
  send(socket,fullMsg(id));send(socket,JSON.stringify({t:'i',ice:iceFor(id)}));
  socket.on('data',d=>{peer.seen=Date.now();peer.buf=Buffer.concat([peer.buf,d]);if(peer.buf.length>40000){socket.destroy();return}let f;while((f=parse(peer))){if(f.op===8){peer.graceful=true;socket.end();return}if(f.op===9){sendRaw(socket,10,f.data);continue}if(f.op===1)onMsg(peer,f.data.toString('utf8'))}});
  const drop=()=>{if(peers.get(id)!==peer||peer.dead)return;
