@@ -65,13 +65,40 @@ const gc=document.createElement('canvas');gc.width=4;gc.height=256;
 {const x=gc.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#2a6fd1');g.addColorStop(.45,'#8fc1f0');g.addColorStop(.7,'#cfe6fa');g.addColorStop(1,'#cfe6fa');x.fillStyle=g;x.fillRect(0,0,4,256)}
 scene.background=new THREE.CanvasTexture(gc);
 scene.fog=new THREE.Fog(0xcfe3f2,90,520);
-const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,700);
-const ren=new THREE.WebGLRenderer({antialias:(()=>{try{return JSON.parse(localStorage.getItem('cityCfg')||'{}').aa!==0}catch(e){return true}})()});
-ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);
-ren.shadowMap.enabled=true;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;
+// Cross-device profile: conservative defaults for phones, with higher ceilings on capable devices.
+const DEVICE_PROFILE=(()=>{
+ const dm=Number(navigator.deviceMemory)||0,hc=Number(navigator.hardwareConcurrency)||0;
+ const coarse=!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches);
+ const short=Math.min(screen.width||innerWidth,screen.height||innerHeight);
+ const weak=(dm>0&&dm<=4)||(hc>0&&hc<=4)||(coarse&&short<430&&(devicePixelRatio||1)>=2.75);
+ return {weak,coarse,maxPR:weak?1.15:(coarse?1.5:1.85),level:weak?0:(coarse?1:2)};
+})();
+const cam=new THREE.PerspectiveCamera(62,Math.max(1,innerWidth)/Math.max(1,innerHeight),.1,700);
+let ren;
+try{
+ const test=document.createElement('canvas');
+ const gl=test.getContext('webgl2',{failIfMajorPerformanceCaveat:false})||test.getContext('webgl',{failIfMajorPerformanceCaveat:false})||test.getContext('experimental-webgl');
+ if(!gl)throw new Error('WebGL is not available on this browser/device');
+ const savedAA=(()=>{try{const v=JSON.parse(localStorage.getItem('cityCfg')||'{}');return v.aa!==0}catch(e){return false}})();
+ ren=new THREE.WebGLRenderer({canvas:document.createElement('canvas'),antialias:!DEVICE_PROFILE.weak&&savedAA,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false,alpha:false,stencil:false});
+}catch(e){
+ const er=document.getElementById('err')||document.createElement('div');er.id='err';er.style.cssText='display:block;position:fixed;inset:10px;z-index:99999;background:#541;color:white;padding:18px;font:16px/1.6 system-ui;direction:rtl';
+ er.textContent='تعذر تشغيل الرسوم ثلاثية الأبعاد. جرّب تحديث المتصفح أو تفعيل تسريع الرسوميات. تفاصيل: '+(e&&e.message||e);document.body.appendChild(er);throw e;
+}
+ren.setPixelRatio(Math.min(devicePixelRatio||1,DEVICE_PROFILE.maxPR));ren.setSize(innerWidth,innerHeight);
+ren.shadowMap.enabled=!DEVICE_PROFILE.weak;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;
 if(ren.outputColorSpace!==undefined&&THREE.SRGBColorSpace)ren.outputColorSpace=THREE.SRGBColorSpace;
 document.body.appendChild(ren.domElement);
-addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
+function resizeGame(){
+ const w=Math.max(1,window.visualViewport?Math.round(visualViewport.width):innerWidth);
+ const h=Math.max(1,window.visualViewport?Math.round(visualViewport.height):innerHeight);
+ cam.aspect=w/h;cam.updateProjectionMatrix();ren.setSize(w,h,false);
+}
+addEventListener('resize',resizeGame,{passive:true});
+addEventListener('orientationchange',()=>setTimeout(resizeGame,180),{passive:true});
+if(window.visualViewport)visualViewport.addEventListener('resize',resizeGame,{passive:true});
+ren.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();const er=document.getElementById('err');if(er){er.style.display='block';er.textContent='توقفت الرسوميات مؤقتاً بسبب ضغط الذاكرة. أعد تحميل اللعبة.'}},{passive:false});
 scene.add(new THREE.HemisphereLight(0xe8f2ff,0x5a6a50,.85));
 const sun=new THREE.DirectionalLight(0xfff1dc,1.25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
 const sc=sun.shadow.camera;sc.left=sc.bottom=-70;sc.right=sc.top=70;sc.far=320;scene.add(sun,sun.target);
@@ -793,7 +820,7 @@ g.tlm=tlm;addCabinInterior(g,'sedan');dress(g,2);addHood(g,1);try{mergeCar(g)}ca
 // v14: multiplayer names, smoothness, walk, mosque
 let ROOM=null,ME='',PEERS=[],lastPS=0,pf=0,pn=0,pr=Math.min(devicePixelRatio,2);
 const RP=new Map(),plEl=document.getElementById('pl'),nmEl=document.getElementById('nm'),nmi=document.getElementById('nmi');
-function perf(dt){pf+=dt;pn++;if(pn>=45){const a=pf/pn;pf=0;pn=0;let n=pr;if(a>.045)n=Math.max(1,pr-.25);else if(a<.03)n=Math.min(Math.min(devicePixelRatio,2),pr+.25);if(n!==pr){pr=n;ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight)}}}
+function perf(dt){pf+=dt;pn++;if(pn>=45){const a=pf/pn;pf=0;pn=0;let n=pr;if(a>.045)n=Math.max(1,pr-.25);else if(a<.03)n=Math.min(DEVICE_PROFILE.maxPR,pr+.25);if(n!==pr){pr=n;ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight)}}}
 function walk2(c,sp,t){const m=sp>.4,f=sp>7.5?15:9,a=Math.min(1,sp/5.5)*(sp>7.5?1.15:.8),s=m?Math.sin(t*f)*a:0;c.legs[0].rotation.x=s;c.legs[1].rotation.x=-s;c.arms[0].rotation.x=m?-s*.9:Math.sin(t*1.6)*.04;c.arms[1].rotation.x=m?s*.9:-Math.sin(t*1.6)*.04;c.position.y+=m?Math.abs(Math.sin(t*f))*.06*Math.min(1,sp/5.5):0;c.rotation.order='YXZ';c.rotation.x=m?(sp>7.5?.16:.05):0;c.rotation.z=m?Math.sin(t*f)*.03:0}
 // v26.1: name tags never overlap. Tags that would collide on screen are stacked upwards (the nearest player keeps the base height),
 // tags fade with distance, vanish beyond 110 m, and a tag right next to the camera is capped at about 1/3 of the screen height. Purely visual.
@@ -1172,7 +1199,7 @@ function hoodUpd(dt){for(const c of cars){const h=c.hood;if(!h)continue;if(Math.
 if(engineView&&(!engineView.hood||engineView.hood.open<.5||Math.abs(engineView.s||0)>3)){engineView=null;EI.textContent='👁 معاينة المحرك'}
 const t=riding?null:hoodTarget();HD.style.display=t?'block':'none';if(t)HD.textContent=t.hood.tgt?'🔧 اقفل الكبوت':'🔧 افتح الكبوت';EI.style.display=t&&t.hood.open>.55?'block':'none';HINF.style.display=(t&&t.hood.tgt&&t.hood.open>.5)?'block':'none';if(t&&t.hood.tgt){const u=t.tun||UP0,hp=Math.round((t.tk?280:360)*(1+pwr(u)/100));HINF.textContent='⚙ '+(t.tk?'ديزل 2.8L':'V8 4.0L')+' · '+hp+' حصان · المكينة '+u.eng+' · تيربو '+(u.trb?'✓':'✗')+' · فلتر '+u.flt}}
 // v24: fuel, ignition, settings, FPV, animations
-let CFG={q:2,fps:60,aa:1,sf:1,fpv:0};try{Object.assign(CFG,JSON.parse(localStorage.getItem('cityCfg')||'{}'))}catch(e){}
+let CFG={q:DEVICE_PROFILE.level,fps:DEVICE_PROFILE.weak?30:60,aa:DEVICE_PROFILE.weak?0:1,sf:1,fpv:0};try{const _cfg=JSON.parse(localStorage.getItem('cityCfg')||'null');if(_cfg&&typeof _cfg==='object')Object.assign(CFG,_cfg)}catch(e){}
 let QPR=Math.min(devicePixelRatio,2),SSF=1,FPSCAP=CFG.fps,NPCD=110,lastF=0,fpsN=0,fpsT=0,fpsV=0;
 const fuelCap=c=>c.tk?80:55,PRICE=3,tempI=document.querySelector('#tempb i'),tempT=document.getElementById('tempt');
 function ignStep(c,dt,th){if(c.ap)return 1;if(!c.ign){E.hold=1;c.rpm*=.9;c.tempC=Math.max(20,(c.tempC||20)-dt*.2);return 0}
@@ -1208,10 +1235,10 @@ feb.textContent='🚚 بنزين طوارئ · $150';feb.style.display=(c.fuel<=
 igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف المحرك':'🔑 تشغيل المحرك';igb.className=c.ign?'on':'';TOWB.style.display=c.flatbed?'block':'none';TOWB.disabled=!!c.towBusy;if(c.flatbed)TOWB.textContent=c.towBusy?'⏳ جارٍ تحريك المنصة…':c.towedCar?'⬇ إنزال السيارة':'⬆ تحميل سيارة'}
 // ---------- enter / exit animation
 // ---------- settings
-const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),QP=[{pr:1,sh:0,fog:300,npc:70},{pr:1.5,sh:1024,fog:420,npc:90},{pr:2,sh:2048,fog:520,npc:110}];
+const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),QP=[{pr:1,sh:0,fog:280,npc:55},{pr:1.3,sh:DEVICE_PROFILE.weak?0:512,fog:390,npc:80},{pr:1.65,sh:DEVICE_PROFILE.weak?0:1024,fog:500,npc:110}];
 let aaRestart=false;
 function saveCfg(){try{localStorage.setItem('cityCfg',JSON.stringify(CFG))}catch(e){}}
-function applyQ(){const q=QP[CFG.q]||QP[2];QPR=Math.min(devicePixelRatio,q.pr);SSF=CFG.aa===2?1.3:1;pr=Math.min(QPR*SSF,3);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
+function applyQ(){const q=QP[CFG.q]||QP[2];QPR=Math.min(devicePixelRatio||1,q.pr,DEVICE_PROFILE.maxPR);SSF=CFG.aa===2&&!DEVICE_PROFILE.weak?1.15:1;pr=Math.min(QPR*SSF,DEVICE_PROFILE.maxPR);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
 const was=ren.shadowMap.enabled;if(q.sh){ren.shadowMap.enabled=true;if(sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}else ren.shadowMap.enabled=false;
 if(was!==ren.shadowMap.enabled)scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{m.needsUpdate=true})});
 scene.fog.far=q.fog;NPCD=q.npc;FPSCAP=CFG.fps;fpsEl.style.display=CFG.sf?'block':'none'}
@@ -1230,7 +1257,7 @@ saveCfg();applyQ();renderSet()});
 stg.addEventListener('pointerdown',e=>{e.preventDefault();renderSet();SP2.style.display='flex'});
 applyQ();
 function perf(dt){pf+=dt;pn++;fpsN++;fpsT+=dt;if(fpsT>=.5){fpsV=Math.round(fpsN/fpsT);fpsN=0;fpsT=0;if(CFG.sf)fpsEl.textContent=(PERF.o.fps||fpsV)+' FPS'}   // v26: show the REAL frame rate (fpsV is computed from a clamped dt, so it over-reports below 20 fps); fpsV still drives the adaptive quality
-if(pn>=45){const a=pf/pn;pf=0;pn=0;let n=pr;const mx=Math.min(QPR*SSF,3),mn=Math.min(1,mx),tg=1/(FPSCAP||60);if(a>tg*1.6)n=Math.max(mn,pr-.25);else if(a<tg*1.2)n=Math.min(mx,pr+.25);if(n!==pr){pr=n;ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight)}}}
+if(pn>=45){const a=pf/pn;pf=0;pn=0;let n=pr;const mx=Math.min(QPR*SSF,DEVICE_PROFILE.maxPR),mn=Math.min(1,mx),tg=1/(FPSCAP||60);if(a>tg*1.6)n=Math.max(mn,pr-.25);else if(a<tg*1.2)n=Math.min(mx,pr+.25);if(n!==pr){pr=n;ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight)}}}
 function loop(){const now=performance.now();if(FPSCAP&&now-lastF<1000/FPSCAP-4){requestAnimationFrame(loop);return}lastF=now;try{loop0()}catch(e){errShow(e);try{ren.render(scene,cam)}catch(_){}}}
 // ---------- first person + camera shake
 const SHK={t:0,a:0};
