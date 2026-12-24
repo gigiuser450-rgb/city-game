@@ -76,11 +76,9 @@ const DEVICE_PROFILE=(()=>{
 const cam=new THREE.PerspectiveCamera(62,Math.max(1,innerWidth)/Math.max(1,innerHeight),.1,700);
 let ren;
 try{
- const test=document.createElement('canvas');
- const gl=test.getContext('webgl2',{failIfMajorPerformanceCaveat:false})||test.getContext('webgl',{failIfMajorPerformanceCaveat:false})||test.getContext('experimental-webgl');
- if(!gl)throw new Error('WebGL is not available on this browser/device');
+ // Create only one WebGL context. A separate probe canvas can exhaust context limits on mobile browsers.
  const savedAA=(()=>{try{const v=JSON.parse(localStorage.getItem('cityCfg')||'{}');return v.aa!==0}catch(e){return false}})();
- ren=new THREE.WebGLRenderer({canvas:document.createElement('canvas'),antialias:!DEVICE_PROFILE.weak&&savedAA,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false,alpha:false,stencil:false});
+ ren=new THREE.WebGLRenderer({antialias:!DEVICE_PROFILE.weak&&savedAA,powerPreference:'high-performance',failIfMajorPerformanceCaveat:false,alpha:false,stencil:false});
 }catch(e){
  const er=document.getElementById('err')||document.createElement('div');er.id='err';er.style.cssText='display:block;position:fixed;inset:10px;z-index:99999;background:#541;color:white;padding:18px;font:16px/1.6 system-ui;direction:rtl';
  er.textContent='تعذر تشغيل الرسوم ثلاثية الأبعاد. جرّب تحديث المتصفح أو تفعيل تسريع الرسوميات. تفاصيل: '+(e&&e.message||e);document.body.appendChild(er);throw e;
