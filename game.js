@@ -158,38 +158,41 @@ return g}
 const cars=[[0xc81e1e,12,-30],[0xf2f2f2,-12,45],[0x1e5ac8,40,6],[0xe8b020,-45,-6],[0x222222,-8,-80]].map(([c,x,z],i)=>{const g=mkCar(c);g.position.set(x,0,z);g.h=i%2?PI/2:0;g.s=0;g.rotation.order='YXZ';g.pt=g.rl=0;g.rotation.y=g.h;scene.add(g);regCar(g,'c'+i);return g});
 // input
 const keys={};let car=null,camYaw=0,camPitch=.35,did=null,lx,ly;const joy={x:0,y:0};
-let gpActive=false,gpPrev=[],gpLookX=0,gpLookY=0,gpLast=0;
+let gpActive=false,gpPrev=[],gpLookX=0,gpLookY=0,gpLast=0,gpIndex=-1;
 function pollGamepad(dt){
- const list=navigator.getGamepads?navigator.getGamepads():[],gp=[...list].find(x=>x&&x.connected);
+ let list=[];try{list=navigator.getGamepads?Array.from(navigator.getGamepads()||[]):[]}catch(_){}
+ let gp=list.find(x=>x&&x.connected&&(gpIndex<0||x.index===gpIndex))||list.find(x=>x&&x.connected);
  const was=gpActive;gpActive=!!gp;document.body.classList.toggle('gamepad',gpActive);
  if(gpActive){
-  const dz=v=>Math.abs(v)<.16?0:v;
+  gpIndex=gp.index;
+  const dz=v=>{v=Number(v)||0;const a=Math.abs(v),d=.18;return a<d?0:Math.sign(v)*((a-d)/(1-d))};
   const ax=gp.axes||[],bt=gp.buttons||[];
-  const down=i=>!!(bt[i]&&(bt[i].pressed||bt[i].value>.55));
+  const down=i=>!!(bt[i]&&(bt[i].pressed||(Number(bt[i].value)||0)>.55));
   const edge=i=>down(i)&&!gpPrev[i];
-  const sx=dz(ax[0]||0),sy=dz(ax[1]||0);
+  const trigger=i=>{const b=bt[i];return b?(Number(b.value)>0?Math.max(0,Math.min(1,b.value)):(b.pressed?1:0)):0};
+  const sx=dz(ax[0]),sy=dz(ax[1]);
   for(const k of ['KeyA','KeyD','KeyW','KeyS'])keys[k]=0;
-  if(car){joy.x=-sx;joy.y=(bt[7]?.value||0)-(bt[6]?.value||0)}
+  if(car){joy.x=-sx;joy.y=trigger(7)-trigger(6)}
   else{joy.x=sx;joy.y=-sy}
-  gpLookX=dz(ax[2]||0);gpLookY=dz(ax[3]||0);
-  if(edge(0))toggle();                         // X: enter / exit
+  gpLookX=dz(ax[2]);gpLookY=dz(ax[3]);
+  if(edge(0))toggle();                         // Cross: enter / exit
   if(edge(2))horn();                           // Square: horn
-  dbtn=down(1);                               // Circle: hold handbrake
+  dbtn=down(1);                                // Circle: handbrake
   if(edge(3)&&car)toggleIgn();                 // Triangle: engine
   if(edge(4)&&car)shift(-1);                   // L1: downshift
   if(edge(5)&&car)shift(1);                    // R1: upshift
   if(edge(9)&&car)setMode();                   // Options: auto/manual
   if(edge(12))setSport();                      // D-pad up: sport
-  if(edge(13)&&car&&!car.tk)setRevMode();               // D-pad down: limiter
-  if(edge(8))talk();                           // Share: chat
+  if(edge(13)&&car&&!car.tk)setRevMode();      // D-pad down: limiter
+  if(edge(8))talk();                           // Share: voice
   if(edge(11)&&car)towAction();                // R3: tow action
-  gpPrev=bt.map(b=>!!(b&&(b.pressed||b.value>.55)));
+  gpPrev=bt.map(b=>!!(b&&(b.pressed||(Number(b.value)||0)>.55)));
  }else{
-  if(was){for(const k of ['KeyA','KeyD','KeyW','KeyS'])keys[k]=0;joy.x=joy.y=0;dbtn=false;gpPrev=[]}
+  if(was){for(const k of ['KeyA','KeyD','KeyW','KeyS'])keys[k]=0;joy.x=joy.y=0;gpLookX=gpLookY=0;dbtn=false;gpPrev=[];gpIndex=-1}
  }
 }
-addEventListener('gamepadconnected',()=>{gpActive=true;document.body.classList.add('gamepad');toast('🎮 تم توصيل يد التحكم',2.5);setTimeout(()=>{const h=document.getElementById('hint');if(h)h.style.display='none'},6500)});
-addEventListener('gamepaddisconnected',()=>{gpActive=false;document.body.classList.remove('gamepad');toast('تم فصل يد التحكم',2)});
+addEventListener('gamepadconnected',e=>{gpIndex=e.gamepad.index;gpActive=true;document.body.classList.add('gamepad');toast('🎮 تم توصيل يد التحكم',2.5);setTimeout(()=>{const h=document.getElementById('hint');if(h)h.style.display='none'},6500)});
+addEventListener('gamepaddisconnected',e=>{if(gpIndex<0||!e.gamepad||e.gamepad.index===gpIndex){gpActive=false;gpIndex=-1;document.body.classList.remove('gamepad');toast('تم فصل يد التحكم',2)}});
 
 addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyE')toggle();if(e.code=='KeyF')talk();if(e.code=='KeyO')toggleHood();if(e.code=='KeyL')toggleLamps();if(car){if(e.code=='ArrowUp'){e.preventDefault();shift(1)}if(e.code=='ArrowDown'){e.preventDefault();shift(-1)}if(e.code=='KeyM')setMode();if(e.code=='KeyC')setSport();if(e.code=='KeyH')horn();if(e.code=='KeyR'&&!e.repeat)towAction()}});addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='KeyH')hornStop()});
 const cv=ren.domElement;
