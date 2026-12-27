@@ -268,7 +268,7 @@ function horn(){hornT=1.5;if(!AC)return;const t=AC.currentTime,g=AC.createGain()
 function drive(dt,th0){const c=car,U=c.tun||UP0;if(c.towBusy)th0=0;const powered=!!c.ign&&!c.wreck,th=powered?(ignStep(c,dt,th0)?th0:Math.min(th0,0)):Math.min(th0,0),thr=Math.max(th,0),brk=Math.max(-th,0),st=(keys.KeyA?1:0)-(keys.KeyD?1:0)-joy.x,pw=(sport?1:.74)*(c.tk?.82:1)*(1+.14*U.eng+.1*U.trb+.04*U.flt)*(c.hp===undefined?1:(.55+.45*c.hp/100))*(c.tempC>110?Math.max(.55,1-(c.tempC-110)*.018):1);
 if(!manual&&powered){if(c.g<=0){if(thr>.05&&c.s>-.5)c.g=1;else if(brk>.05&&c.s<.5)c.g=-1}else if(brk>.05&&c.s<.5&&shiftT<=0)c.g=-1}
 const g=c.g,gmx=g<0?(c.tk?8:14):Math.min(c.tk?24:Infinity,GM[g]*(1+.05*U.eng+.03*U.trb)),sp=Math.abs(c.s);
-if(!manual&&g>0&&shiftT<=0){if(!revMode&&c.rpm>(sport?7000:6300)&&g<6)shift(1);else if(c.rpm<(sport?3300:2300)&&g>1)shift(-1)}
+if(!manual&&powered&&g>0&&shiftT<=0){if(c.rpm>(sport?7000:6300)&&g<6)shift(1);else if(c.rpm<(sport?3300:2300)&&g>1)shift(-1)}
 shiftT=Math.max(0,shiftT-dt);
 const rev=powered&&g<0&&!manual,thrust=powered?(rev?brk:thr):0,braking=powered?(rev?thr:brk):brk;let a=0;
 if(g>=1){if(thrust>.05&&shiftT<=0&&sp<gmx&&c.s>=-.5)a=thrust*(18-g*2.2*(1-.18*U.trans))*pw*Math.min(1,Math.max(.25,c.rpm/3200))}
