@@ -1622,3 +1622,56 @@ const VOICE=(()=>{
  return{get supported(){return supported},get secure(){return secure},get enabled(){return enabled},get vo(){return enabled&&supported&&NETMODE?1:0},get mk(){return micOn?1:0},get micOn(){return micOn},peers,
   setEnabled,startMic,stopMic,reset,tick,signal,setIce(l){if(Array.isArray(l)&&l.length)ice=l},get ice(){return ice},get ctx(){return vctx},get master(){return master},set master(v){master=v;for(const p of peers.values())applyGain(p)},prefOf,applyGain,MAXR,CONN,DROP,_build:()=>{if(!ui)build();return ui},_ui:()=>ui}})();
 loop();
+
+
+// CITY_INTERIORS_V1: first enterable building prototype; isolated from the phone main branch.
+(()=>{
+ const door={x:-68,z:-22.1},room={x:420,z:420},inside={active:false,back:null};
+ const group=new THREE.Group();scene.add(group);
+ const base=H(room.x,room.z),wall=M(0xe6dcc9,{roughness:.9}),trim=M(0x72543b,{roughness:.8}),
+       floor=M(0x9b8062,{roughness:.95}),dark=M(0x292a2d,{roughness:.75}),
+       glass=M(0x76b9d0,{roughness:.25,metalness:.1}),fabric=M(0x315b79,{roughness:.95}),
+       wood=M(0x765035,{roughness:.8}),light=M(0xffe3a8,{emissive:0xffc978,emissiveIntensity:.65});
+ const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(room.x+x,base+y,room.z+z);m.castShadow=m.receiveShadow=true;group.add(m);return m};
+ const floorMesh=box(14,.25,14,floor,0,-.12,0);
+ // Outer walls leave a 2.4 m doorway in the south wall.
+ box(14,4.8,.35,wall,0,2.4,-7);box(.35,4.8,14,wall,-7,2.4,0);box(.35,4.8,14,wall,7,2.4,0);
+ box(5.8,4.8,.35,wall,-4.1,2.4,7);box(5.8,4.8,.35,wall,4.1,2.4,7);
+ box(14,.35,14,trim,0,4.85,0);
+ // Door frame and door panel.
+ box(.22,3.1,.3,trim,-1.25,1.55,6.85);box(.22,3.1,.3,trim,1.25,1.55,6.85);box(2.7,.22,.3,trim,0,3.1,6.85);
+ const panel=box(2.25,2.85,.12,wood,0,1.43,6.78);box(.08,.08,.08,light,.78,1.4,6.65);
+ // Windows, sofa, coffee table, TV, kitchen counter and ceiling lights.
+ box(3.4,1.6,.12,glass,-4.1,2.6,-6.78);box(3.6,.14,.2,trim,-4.1,1.72,-6.7);box(3.6,.14,.2,trim,-4.1,3.48,-6.7);
+ box(3.8,.65,1.25,fabric,-3.9,.42,-2.1);box(3.8,.85,.35,fabric,-3.9,.85,-2.65);
+ for(const x of[-5.4,-2.4])box(.25,.35,.25,wood,x,.18,-2.1);
+ box(2.5,.18,1.35,wood,-1.1,.65,-1.9);box(.12,.55,.12,trim,-2.15,.28,-2.35);box(.12,.55,.12,trim,-.05,.28,-2.35);
+ box(2.4,1.35,.12,dark,5.7,1.8,-2.8);box(2.2,1.15,.06,glass,5.7,1.8,-2.72);
+ box(3.7,.85,1.2,wood,4.65,.43,3.5);box(3.7,.12,1.2,trim,4.65,.9,3.5);
+ box(1.2,.12,1.2,light,0,4.55,0);
+ const lamp=new THREE.PointLight(0xffd99a,1.1,20);lamp.position.set(room.x,base+3.8,room.z);group.add(lamp);
+ // Interior collision boundaries, split around the doorway.
+ boxes.push(
+  {x0:room.x-7,x1:room.x+7,z0:room.z-7.2,z1:room.z-6.7},
+  {x0:room.x-7.2,x1:room.x-6.7,z0:room.z-7,z1:room.z+7},
+  {x0:room.x+6.7,x1:room.x+7.2,z0:room.z-7,z1:room.z+7},
+  {x0:room.x-7,x1:room.x-1.35,z0:room.z+6.7,z1:room.z+7.2},
+  {x0:room.x+1.35,x1:room.x+7,z0:room.z+6.7,z1:room.z+7.2}
+ );
+ // Exterior doorway on the existing landmark hall.
+ const ext=new THREE.Group();ext.position.set(door.x,H(door.x,door.z),door.z);scene.add(ext);
+ const em=M(0x6f4930,{roughness:.8}),ed=M(0x34241a,{roughness:.8});
+ const jamb=(x,y,z,w,h,d,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;ext.add(m)};
+ jamb(-1.3,1.5,0,.22,3,.35,em);jamb(1.3,1.5,0,.22,3,.35,em);jamb(0,3,0,2.8,.22,.35,em);jamb(0,1.42,-.08,2.35,2.8,.12,ed);
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(2.5,.5,.12),M(0xc59a55,{emissive:0x3b2410}));sign.position.set(door.x,base+3.65,door.z-.25);scene.add(sign);
+ const label=document.createElement('div');label.textContent='🏠 منزل';label.style.cssText='position:fixed;left:50%;bottom:105px;transform:translateX(-50%);z-index:10000;background:#171717eF;color:white;border:1px solid #c49a5a;border-radius:13px;padding:12px 22px;font: bold 16px system-ui;display:none;touch-action:manipulation;box-shadow:0 4px 18px #0008';
+ document.body.appendChild(label);
+ const near=()=>{if(car)return false;const p=P.position;return Math.hypot(p.x-(inside.active?room.x:door.x),p.z-(inside.active?room.z+5.7:door.z))<3.1};
+ const act=()=>{
+  if(!inside.active){inside.back={x:P.position.x,y:P.position.y,z:P.position.z};inside.active=true;P.position.set(room.x,base,room.z+5.5);P.vx=P.vz=0;camYaw=Math.PI;toast('🏠 دخلت المنزل',2)}
+  else{inside.active=false;const b=inside.back||{x:door.x,y:H(door.x,door.z),z:door.z-2};P.position.set(b.x,b.y,b.z-1.4);P.vx=P.vz=0;toast('خرجت إلى الشارع',2)}
+ };
+ label.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(near())act()});
+ // Low-frequency proximity check; no per-frame scene work is added.
+ setInterval(()=>{try{const show=near();label.style.display=show?'block':'none';label.textContent=inside.active?'🚪 خروج إلى الشارع':'🏠 دخول المنزل'}catch(e){}},140);
+})();
