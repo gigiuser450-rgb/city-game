@@ -55,7 +55,7 @@ function lsJSON(k){try{const v=JSON.parse(localStorage.getItem(k)||'null');retur
 function loadCarStore(nk,ok){let o=lsJSON(nk);if(o)return o;o={};const old=lsJSON(ok);if(old)for(const k in old){const id=LEGACY_CAR_IDS[+k];if(id&&old[k]!==undefined&&old[k]!==null)o[id]=old[k]}
 try{localStorage.setItem(nk,JSON.stringify(o))}catch(e){}return o}
 const SAVED={up:loadCarStore('cityUp2','cityUp'),fuel:loadCarStore('cityFuel2','cityFuel'),hp:loadCarStore('cityHp2','cityHp')};
-function applySaved(c){const id=c.cid;if(!id)return;const u=SAVED.up[id];if(u&&typeof u==='object'){c.tun=u;c.tun.own=c.tun.own||{}}if(typeof SAVED.fuel[id]==='number')c.fuel=SAVED.fuel[id];if(typeof SAVED.hp[id]==='number')c.hp=SAVED.hp[id]}
+function applySaved(c){const id=c.cid;if(!id)return;const u=SAVED.up[id];if(u&&typeof u==='object'){c.tun=u;c.tun.own=c.tun.own||{}}if(typeof SAVED.fuel[id]==='number'&&SAVED.fuel[id]>0)c.fuel=SAVED.fuel[id];else c.fuel=fuelCap(c)*.8;if(typeof SAVED.hp[id]==='number')c.hp=SAVED.hp[id]}
 // saves merge into SAVED, so data of a car that is not loaded on this device (e.g. the Hilux model failed to load) is never wiped
 function saveCars(){try{for(const c of cars){const id=c.cid;if(!id)continue;if(c.tun)SAVED.up[id]=c.tun;if(c.fuel!==undefined)SAVED.fuel[id]=c.fuel;if(c.hp!==undefined)SAVED.hp[id]=c.hp}
 localStorage.setItem('cityUp2',JSON.stringify(SAVED.up));localStorage.setItem('cityFuel2',JSON.stringify(SAVED.fuel));localStorage.setItem('cityHp2',JSON.stringify(SAVED.hp))}catch(e){}}
@@ -1186,7 +1186,7 @@ igb.addEventListener('pointerdown',e=>{e.preventDefault();toggleIgn()});
 let svT=0;
 function fuelUpd(dt){svT+=dt;if(svT>6){svT=0;saveUp()}
 if(!car){fpb.style.display=feb.style.display=igb.style.display=TOWB.style.display=LAMPB.style.display='none';if(revBtn)revBtn.style.display='none';return}
-const c=car;if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);const cap=fuelCap(c);
+const c=car;if(!Number.isFinite(c.fuel)||c.fuel<=0){c.fuel=fuelCap(c)*.8;saveCars()}const cap=fuelCap(c);
 fbI.style.width=Math.max(0,c.fuel/cap*100)+'%';fuelT.textContent='⛽ '+c.fuel.toFixed(0)+'/'+cap+' L'+(c.fuel<cap*.15?' ⚠':'');hpI.style.width=(c.hp===undefined?100:c.hp)+'%';
 const near=FUELP&&Math.hypot(c.position.x-FUELP.x,c.position.z-FUELP.z)<3.4&&Math.abs(c.s)<4,open=FPL.style.display==='flex';
 fpb.textContent='⛽ تعبئة البنزين';fpb.style.display=near&&!open?'block':'none';FUELP.ring.material.opacity=.5+.3*Math.sin(T*3);if(open){if(!near)FPL.style.display='none';else c.s=0}
@@ -1627,7 +1627,7 @@ loop();
 
 // CITY_INTERIORS_V1: first enterable building prototype; isolated from the phone main branch.
 (()=>{
- const door={x:-68,z:-22.1},room={x:door.x,z:door.z-7.8},inside={active:false,back:null};
+ const door={x:-68,z:-22.1},room={x:door.x,z:door.z-7},inside={active:false,back:null};
  const group=new THREE.Group();scene.add(group);
  const base=H(room.x,room.z),wall=M(0xe6dcc9,{roughness:.9,side:THREE.DoubleSide}),trim=M(0x72543b,{roughness:.8,side:THREE.DoubleSide}),
        floor=M(0x9b8062,{roughness:.95,side:THREE.DoubleSide}),dark=M(0x292a2d,{roughness:.75}),
@@ -1641,7 +1641,7 @@ loop();
  box(14,.35,14,trim,0,4.85,0);
  // Door frame and door panel.
  box(.22,3.1,.3,trim,-1.25,1.55,6.85);box(.22,3.1,.3,trim,1.25,1.55,6.85);box(2.7,.22,.3,trim,0,3.1,6.85);
- const panel=box(2.25,2.85,.12,wood,0,1.43,6.78);box(.08,.08,.08,light,.78,1.4,6.65);
+ const panel=box(2.25,2.85,.12,wood,0,1.43,6.78);panel.visible=false;box(.08,.08,.08,light,.78,1.4,6.65);
  // Windows, sofa, coffee table, TV, kitchen counter and ceiling lights.
  box(3.4,1.6,.12,glass,-4.1,2.6,-6.78);box(3.6,.14,.2,trim,-4.1,1.72,-6.7);box(3.6,.14,.2,trim,-4.1,3.48,-6.7);
  box(3.8,.65,1.25,fabric,-3.9,.42,-2.1);box(3.8,.85,.35,fabric,-3.9,.85,-2.65);
@@ -1652,9 +1652,7 @@ loop();
  box(1.2,.12,1.2,light,0,4.55,0);
  const lamp=new THREE.PointLight(0xffd99a,1.1,20);lamp.position.set(room.x,base+3.8,room.z);group.add(lamp);
  // Interior collision boundaries, split around the doorway.
- const exteriorDoorBlock={x0:door.x-1.3,x1:door.x+1.3,z0:door.z-.25,z1:door.z+.25};
- const interiorDoorBlock={x0:room.x-1.25,x1:room.x+1.25,z0:room.z+6.7,z1:room.z+7.2};
- boxes.push(exteriorDoorBlock,interiorDoorBlock,
+ boxes.push(
   {x0:room.x-7,x1:room.x+7,z0:room.z-7.2,z1:room.z-6.7},
   {x0:room.x-7.2,x1:room.x-6.7,z0:room.z-7,z1:room.z+7},
   {x0:room.x+6.7,x1:room.x+7.2,z0:room.z-7,z1:room.z+7},
@@ -1669,9 +1667,9 @@ loop();
  const sign=new THREE.Mesh(new THREE.BoxGeometry(2.5,.5,.12),M(0xc59a55,{emissive:0x3b2410}));sign.position.set(door.x,base+3.65,door.z-.25);scene.add(sign);
  const label=document.createElement('div');label.textContent='🏠 منزل';label.style.cssText='position:fixed;left:50%;bottom:105px;transform:translateX(-50%);z-index:10000;background:#171717eF;color:white;border:1px solid #c49a5a;border-radius:13px;padding:12px 22px;font: bold 16px system-ui;display:none;touch-action:manipulation;box-shadow:0 4px 18px #0008';
  document.body.appendChild(label);
- const near=()=>{if(car)return false;const p=P.position;return Math.hypot(p.x-(inside.active?room.x:door.x),p.z-(inside.active?room.z+5.7:door.z))<3.1};
+ const near=()=>{if(car)return false;const p=P.position;return Math.hypot(p.x-(inside.active?room.x:door.x),p.z-(inside.active?room.z+5:door.z))<3.1};
  const act=()=>{
-  if(!inside.active){inside.back={x:P.position.x,y:P.position.y,z:P.position.z};inside.active=true;P.position.set(room.x,base,room.z+5.5);P.vx=P.vz=0;camYaw=Math.PI;CITY_INTERIOR_CAMERA_SNAP=true;toast('🏠 دخلت المنزل',2)}
+  if(!inside.active){inside.back={x:P.position.x,y:P.position.y,z:P.position.z};inside.active=true;P.position.set(room.x,base,room.z+4.8);P.vx=P.vz=0;camYaw=Math.PI;CITY_INTERIOR_CAMERA_SNAP=true;toast('🏠 دخلت المنزل',2)}
   else{inside.active=false;const outZ=door.z+2.2;P.position.set(door.x,H(door.x,outZ),outZ);P.vx=P.vz=0;CITY_INTERIOR_CAMERA_SNAP=true;toast('خرجت إلى الشارع',2)}
  };
  label.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(near())act()});
