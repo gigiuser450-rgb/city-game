@@ -55,7 +55,7 @@ function lsJSON(k){try{const v=JSON.parse(localStorage.getItem(k)||'null');retur
 function loadCarStore(nk,ok){let o=lsJSON(nk);if(o)return o;o={};const old=lsJSON(ok);if(old)for(const k in old){const id=LEGACY_CAR_IDS[+k];if(id&&old[k]!==undefined&&old[k]!==null)o[id]=old[k]}
 try{localStorage.setItem(nk,JSON.stringify(o))}catch(e){}return o}
 const SAVED={up:loadCarStore('cityUp2','cityUp'),fuel:loadCarStore('cityFuel2','cityFuel'),hp:loadCarStore('cityHp2','cityHp')};
-function applySaved(c){const id=c.cid;if(!id)return;const u=SAVED.up[id];if(u&&typeof u==='object'){c.tun=u;c.tun.own=c.tun.own||{}}if(typeof SAVED.fuel[id]==='number')c.fuel=SAVED.fuel[id];if(typeof SAVED.hp[id]==='number')c.hp=SAVED.hp[id]}
+function applySaved(c){const id=c.cid;if(!id)return;const u=SAVED.up[id];if(u&&typeof u==='object'){c.tun=u;c.tun.own=c.tun.own||{}}if(typeof SAVED.fuel[id]==='number'&&SAVED.fuel[id]>0)c.fuel=SAVED.fuel[id];else c.fuel=fuelCap(c)*.8;if(typeof SAVED.hp[id]==='number')c.hp=SAVED.hp[id]}
 // saves merge into SAVED, so data of a car that is not loaded on this device (e.g. the Hilux model failed to load) is never wiped
 function saveCars(){try{for(const c of cars){const id=c.cid;if(!id)continue;if(c.tun)SAVED.up[id]=c.tun;if(c.fuel!==undefined)SAVED.fuel[id]=c.fuel;if(c.hp!==undefined)SAVED.hp[id]=c.hp}
 localStorage.setItem('cityUp2',JSON.stringify(SAVED.up));localStorage.setItem('cityFuel2',JSON.stringify(SAVED.fuel));localStorage.setItem('cityHp2',JSON.stringify(SAVED.hp))}catch(e){}}
@@ -66,7 +66,7 @@ const gc=document.createElement('canvas');gc.width=4;gc.height=256;
 scene.background=new THREE.CanvasTexture(gc);
 scene.fog=new THREE.Fog(0xcfe3f2,85,365);
 const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,520);
-const ren=new THREE.WebGLRenderer({antialias:(()=>{try{return JSON.parse(localStorage.getItem('cityCfg')||'{}').aa!==0}catch(e){return true}})()});
+const ren=new THREE.WebGLRenderer({antialias:!(/Android/i.test(navigator.userAgent))&&(()=>{try{return JSON.parse(localStorage.getItem('cityCfg')||'{}').aa!==0}catch(e){return true}})()});
 ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);
 ren.shadowMap.enabled=true;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;
 document.body.appendChild(ren.domElement);
@@ -268,7 +268,7 @@ function horn(){hornT=1.5;if(!AC)return;const t=AC.currentTime,g=AC.createGain()
 function drive(dt,th0){const c=car,U=c.tun||UP0;if(c.towBusy)th0=0;const powered=!!c.ign&&!c.wreck,th=powered?(ignStep(c,dt,th0)?th0:Math.min(th0,0)):Math.min(th0,0),thr=Math.max(th,0),brk=Math.max(-th,0),st=(keys.KeyA?1:0)-(keys.KeyD?1:0)-joy.x,pw=(sport?1:.74)*(c.tk?.82:1)*(1+.14*U.eng+.1*U.trb+.04*U.flt)*(c.hp===undefined?1:(.55+.45*c.hp/100))*(c.tempC>110?Math.max(.55,1-(c.tempC-110)*.018):1);
 if(!manual&&powered){if(c.g<=0){if(thr>.05&&c.s>-.5)c.g=1;else if(brk>.05&&c.s<.5)c.g=-1}else if(brk>.05&&c.s<.5&&shiftT<=0)c.g=-1}
 const g=c.g,gmx=g<0?(c.tk?8:14):Math.min(c.tk?24:Infinity,GM[g]*(1+.05*U.eng+.03*U.trb)),sp=Math.abs(c.s);
-if(!manual&&g>0&&shiftT<=0){if(!revMode&&c.rpm>(sport?7000:6300)&&g<6)shift(1);else if(c.rpm<(sport?3300:2300)&&g>1)shift(-1)}
+if(!manual&&powered&&g>0&&shiftT<=0){if(c.rpm>(sport?7000:6300)&&g<6)shift(1);else if(c.rpm<(sport?3300:2300)&&g>1)shift(-1)}
 shiftT=Math.max(0,shiftT-dt);
 const rev=powered&&g<0&&!manual,thrust=powered?(rev?brk:thr):0,braking=powered?(rev?thr:brk):brk;let a=0;
 if(g>=1){if(thrust>.05&&shiftT<=0&&sp<gmx&&c.s>=-.5)a=thrust*(18-g*2.2*(1-.18*U.trans))*pw*Math.min(1,Math.max(.25,c.rpm/3200))}
@@ -1171,7 +1171,7 @@ if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);if(c.fuel<=0){toast('⛽ م
 if(c.hp<=0||c.wreck){toast('💥 السيارة تحطمت! أصلحها في الورشة',2.5);return}
 if(c.igBusy){cancelEngineStart(c);toast('⏹️ تم إلغاء محاولة التشغيل',1.5);return}
 startEng(c)}
-try{for(const id in SAVED.fuel){const c=CARMAP.get(id);if(c&&typeof SAVED.fuel[id]==='number'&&Number.isFinite(SAVED.fuel[id]))c.fuel=SAVED.fuel[id]}for(const c of cars){if(!Number.isFinite(c.fuel)||c.fuel<=0)c.fuel=fuelCap(c)*.8}saveCars()}catch(e){}
+try{for(const id in SAVED.fuel){const c=CARMAP.get(id);if(c&&typeof SAVED.fuel[id]==='number'&&Number.isFinite(SAVED.fuel[id]))c.fuel=SAVED.fuel[id]}for(const c of cars){if(!Number.isFinite(c.fuel)||c.fuel<fuelCap(c)*.35)c.fuel=fuelCap(c)*.8}saveCars()}catch(e){}
 function saveUp(){saveCars();try{localStorage.setItem('cityCash',String(cash))}catch(e){}}
 let FUELP=null;
 {const r=new THREE.Mesh(new THREE.RingGeometry(2.2,2.8,32),new THREE.MeshBasicMaterial({color:0xffc21a,transparent:true,opacity:.8,depthWrite:false}));r.rotation.x=-PI/2;r.position.set(15.5,.16,-10.4);scene.add(r);FUELP={x:15.5,z:-10.4,ring:r}}
@@ -1186,7 +1186,7 @@ igb.addEventListener('pointerdown',e=>{e.preventDefault();toggleIgn()});
 let svT=0;
 function fuelUpd(dt){svT+=dt;if(svT>6){svT=0;saveUp()}
 if(!car){fpb.style.display=feb.style.display=igb.style.display=TOWB.style.display=LAMPB.style.display='none';if(revBtn)revBtn.style.display='none';return}
-const c=car;if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);const cap=fuelCap(c);
+for(const v of cars){if(!Number.isFinite(v.fuel)||v.fuel<fuelCap(v)*.8)v.fuel=fuelCap(v)*.8}const c=car;const cap=fuelCap(c);
 fbI.style.width=Math.max(0,c.fuel/cap*100)+'%';fuelT.textContent='⛽ '+c.fuel.toFixed(0)+'/'+cap+' L'+(c.fuel<cap*.15?' ⚠':'');hpI.style.width=(c.hp===undefined?100:c.hp)+'%';
 const near=FUELP&&Math.hypot(c.position.x-FUELP.x,c.position.z-FUELP.z)<3.4&&Math.abs(c.s)<4,open=FPL.style.display==='flex';
 fpb.textContent='⛽ تعبئة البنزين';fpb.style.display=near&&!open?'block':'none';FUELP.ring.material.opacity=.5+.3*Math.sin(T*3);if(open){if(!near)FPL.style.display='none';else c.s=0}
@@ -1197,10 +1197,10 @@ igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف ال
 const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),QP=[{pr:1,sh:0,fog:210,npc:70},{pr:1.5,sh:1024,fog:245,npc:90},{pr:2,sh:2048,fog:285,npc:110}];
 let aaRestart=false;
 function saveCfg(){try{localStorage.setItem('cityCfg',JSON.stringify(CFG))}catch(e){}}
-function applyQ(){const q=QP[CFG.q]||QP[2];QPR=Math.min(devicePixelRatio,q.pr);SSF=CFG.aa===2?1.3:1;pr=Math.min(QPR*SSF,3);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
+function applyQ(){const mobileLow=/Android/i.test(navigator.userAgent);const q=QP[mobileLow?0:CFG.q]||QP[2];QPR=Math.min(devicePixelRatio,q.pr,mobileLow?1:2);SSF=mobileLow?1:CFG.aa===2?1.3:1;pr=Math.min(QPR*SSF,3);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
 const was=ren.shadowMap.enabled;if(q.sh){ren.shadowMap.enabled=true;if(sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}else ren.shadowMap.enabled=false;
 if(was!==ren.shadowMap.enabled)scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{m.needsUpdate=true})});
-scene.fog.far=q.fog;NPCD=q.npc;FPSCAP=CFG.fps;fpsEl.style.display=CFG.sf?'block':'none'}
+scene.fog.far=q.fog;NPCD=mobileLow?45:q.npc;FPSCAP=mobileLow?30:CFG.fps;fpsEl.style.display=CFG.sf?'block':'none'}
 function renderSet(){const sg=(arr,key,cur)=>`<div class="exr">${arr.map(([v,l])=>`<button class="ex ${cur===v?'on':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
 SP2.innerHTML=`<div id="tpn"><div class="th">⚙ الإعدادات</div>
 <div class="tr"><div><b>الجودة</b><div class="td">منخفض: بدون ظلال · متوسط · عالي: ظلال ودقة كاملة</div></div></div>${sg([[0,'منخفض'],[1,'متوسط'],[2,'عالي']],'q',CFG.q)}
@@ -1388,6 +1388,7 @@ function engOff(){
  if(tbg)tbg.gain.setTargetAtTime(0,t,.08);
 }
 
+let CITY_INTERIOR_CAMERA_SNAP=false;
 function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(clock.getDelta(),.05);pollGamepad(dt);if(gpActive&&Math.abs(gpLookX)+Math.abs(gpLookY)>.12){camYaw-=gpLookX*dt*2.2;camPitch=Math.max(.05,Math.min(1.1,camPitch+gpLookY*dt*1.8))}T+=dt;exhaustUpd();apUpd(dt);
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iy=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.y;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(EA.mode||engineView){ix=0;iy=0}
 let tp;
@@ -1409,7 +1410,7 @@ const dist=car?11:5.2,f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch
 const want=new THREE.Vector3(tp.x-f[0]*dist*cd,tp.y+(car?1.8:1.35)+dist*Math.sin(camPitch),tp.z-f[1]*dist*cd);want.y=Math.max(want.y,H(want.x,want.z)+1);
 if(engineView){const c=engineView;c.updateMatrixWorld(true);const a=camYaw-c.h,eye=c.localToWorld(new THREE.Vector3(Math.sin(a)*3.8,1.2+camPitch*1.2,1.6+Math.cos(a)*3.8)),focus=c.localToWorld(new THREE.Vector3(0,1.28,1.55));want.copy(eye);cp.copy(focus);cam.fov+=(48-cam.fov)*Math.min(1,dt*4)}
 else{cp.set(tp.x,tp.y+(car?1.8:1.3),tp.z);cam.fov+=((62+(car?Math.abs(car.s)*.35:0))-cam.fov)*Math.min(1,dt*4)}
-cam.updateProjectionMatrix();cam.position.lerp(want,1-Math.pow(.002,dt));cam.lookAt(cp);
+cam.updateProjectionMatrix();if(CITY_INTERIOR_CAMERA_SNAP){cam.position.copy(want);CITY_INTERIOR_CAMERA_SNAP=false}else cam.position.lerp(want,1-Math.pow(.002,dt));cam.lookAt(cp);
 sun.position.set(tp.x+80,100,tp.z+40);sun.target.position.copy(tp);sunMesh.position.copy(cam.position).addScaledVector(sunDir,480);
 dustUpd(dt);ren.render(scene,cam);PERF.end()}
 
@@ -1622,3 +1623,56 @@ const VOICE=(()=>{
  return{get supported(){return supported},get secure(){return secure},get enabled(){return enabled},get vo(){return enabled&&supported&&NETMODE?1:0},get mk(){return micOn?1:0},get micOn(){return micOn},peers,
   setEnabled,startMic,stopMic,reset,tick,signal,setIce(l){if(Array.isArray(l)&&l.length)ice=l},get ice(){return ice},get ctx(){return vctx},get master(){return master},set master(v){master=v;for(const p of peers.values())applyGain(p)},prefOf,applyGain,MAXR,CONN,DROP,_build:()=>{if(!ui)build();return ui},_ui:()=>ui}})();
 loop();
+
+
+// CITY_INTERIORS_V1: first enterable building prototype; isolated from the phone main branch.
+(()=>{
+ const door={x:-55,z:-8},room={x:door.x,z:door.z-7},inside={active:false,back:null};
+ const group=new THREE.Group();scene.add(group);
+ const base=H(room.x,room.z),wall=M(0xe6dcc9,{roughness:.9,side:THREE.DoubleSide}),trim=M(0x72543b,{roughness:.8,side:THREE.DoubleSide}),
+       floor=M(0x9b8062,{roughness:.95,side:THREE.DoubleSide}),dark=M(0x292a2d,{roughness:.75}),
+       glass=M(0x76b9d0,{roughness:.25,metalness:.1,side:THREE.DoubleSide}),fabric=M(0x315b79,{roughness:.95}),
+       wood=M(0x765035,{roughness:.8}),light=M(0xffe3a8,{emissive:0xffc978,emissiveIntensity:.65});
+ const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(room.x+x,base+y,room.z+z);m.castShadow=m.receiveShadow=true;group.add(m);return m};
+ const floorMesh=box(14,.25,14,floor,0,-.12,0);
+ // Outer walls leave a 2.4 m doorway in the south wall.
+ box(14,4.8,.35,wall,0,2.4,-7);box(.35,4.8,14,wall,-7,2.4,0);box(.35,4.8,14,wall,7,2.4,0);
+ box(5.8,4.8,.35,wall,-4.1,2.4,7);box(5.8,4.8,.35,wall,4.1,2.4,7);
+ box(14,.35,14,trim,0,4.85,0);
+ // Door frame and door panel.
+ box(.22,3.1,.3,trim,-1.25,1.55,6.85);box(.22,3.1,.3,trim,1.25,1.55,6.85);box(2.7,.22,.3,trim,0,3.1,6.85);
+ const panel=box(2.25,2.85,.12,wood,0,1.43,6.78);panel.visible=false;box(.08,.08,.08,light,.78,1.4,6.65);
+ // Windows, sofa, coffee table, TV, kitchen counter and ceiling lights.
+ box(3.4,1.6,.12,glass,-4.1,2.6,-6.78);box(3.6,.14,.2,trim,-4.1,1.72,-6.7);box(3.6,.14,.2,trim,-4.1,3.48,-6.7);
+ box(3.8,.65,1.25,fabric,-3.9,.42,-2.1);box(3.8,.85,.35,fabric,-3.9,.85,-2.65);
+ for(const x of[-5.4,-2.4])box(.25,.35,.25,wood,x,.18,-2.1);
+ box(2.5,.18,1.35,wood,-1.1,.65,-1.9);box(.12,.55,.12,trim,-2.15,.28,-2.35);box(.12,.55,.12,trim,-.05,.28,-2.35);
+ box(2.4,1.35,.12,dark,5.7,1.8,-2.8);box(2.2,1.15,.06,glass,5.7,1.8,-2.72);
+ box(3.7,.85,1.2,wood,4.65,.43,3.5);box(3.7,.12,1.2,trim,4.65,.9,3.5);
+ box(1.2,.12,1.2,light,0,4.55,0);
+ const lamp=new THREE.PointLight(0xffd99a,1.1,20);lamp.position.set(room.x,base+3.8,room.z);group.add(lamp);
+ // Interior collision boundaries, split around the doorway.
+ boxes.push(
+  {x0:room.x-7,x1:room.x+7,z0:room.z-7.2,z1:room.z-6.7},
+  {x0:room.x-7.2,x1:room.x-6.7,z0:room.z-7,z1:room.z+7},
+  {x0:room.x+6.7,x1:room.x+7.2,z0:room.z-7,z1:room.z+7},
+  {x0:room.x-7,x1:room.x-1.35,z0:room.z+6.7,z1:room.z+7.2},
+  {x0:room.x+1.35,x1:room.x+7,z0:room.z+6.7,z1:room.z+7.2}
+ );
+ // Exterior doorway on the existing landmark hall.
+ const ext=new THREE.Group();ext.position.set(door.x,H(door.x,door.z),door.z);scene.add(ext);
+ const em=M(0x6f4930,{roughness:.8}),ed=M(0x34241a,{roughness:.8});
+ const jamb=(x,y,z,w,h,d,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;ext.add(m)};
+ jamb(-1.3,1.5,0,.22,3,.35,em);jamb(1.3,1.5,0,.22,3,.35,em);jamb(0,3,0,2.8,.22,.35,em);jamb(0,1.42,-.08,2.35,2.8,.12,ed);
+ const sign=new THREE.Mesh(new THREE.BoxGeometry(2.5,.5,.12),M(0xc59a55,{emissive:0x3b2410}));sign.position.set(door.x,base+3.65,door.z-.25);scene.add(sign);
+ const label=document.createElement('div');label.textContent='🏠 منزل';label.style.cssText='position:fixed;left:50%;bottom:105px;transform:translateX(-50%);z-index:10000;background:#171717eF;color:white;border:1px solid #c49a5a;border-radius:13px;padding:12px 22px;font: bold 16px system-ui;display:none;touch-action:manipulation;box-shadow:0 4px 18px #0008';
+ document.body.appendChild(label);
+ const near=()=>{if(car)return false;const p=P.position;return Math.hypot(p.x-(inside.active?room.x:door.x),p.z-(inside.active?room.z+5:door.z))<3.1};
+ const act=()=>{
+  if(!inside.active){inside.back={x:P.position.x,y:P.position.y,z:P.position.z};inside.active=true;P.position.set(room.x,base,room.z+4.8);P.vx=P.vz=0;camYaw=Math.PI;CITY_INTERIOR_CAMERA_SNAP=true;toast('🏠 دخلت المنزل',2)}
+  else{inside.active=false;const outZ=door.z+2.2;P.position.set(door.x,H(door.x,outZ),outZ);P.vx=P.vz=0;CITY_INTERIOR_CAMERA_SNAP=true;toast('خرجت إلى الشارع',2)}
+ };
+ label.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(near())act()});
+ // Low-frequency proximity check; no per-frame scene work is added.
+ setInterval(()=>{try{const show=near();label.style.display=show?'block':'none';label.textContent=inside.active?'🚪 خروج إلى الشارع':'🏠 دخول المنزل'}catch(e){}},140);
+})();
