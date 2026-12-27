@@ -1186,7 +1186,7 @@ igb.addEventListener('pointerdown',e=>{e.preventDefault();toggleIgn()});
 let svT=0;
 function fuelUpd(dt){svT+=dt;if(svT>6){svT=0;saveUp()}
 if(!car){fpb.style.display=feb.style.display=igb.style.display=TOWB.style.display=LAMPB.style.display='none';if(revBtn)revBtn.style.display='none';return}
-const c=car;if(!Number.isFinite(c.fuel)||c.fuel<=0){c.fuel=fuelCap(c)*.8;saveCars()}const cap=fuelCap(c);
+for(const v of cars){if(!Number.isFinite(v.fuel)||v.fuel<fuelCap(v)*.8)v.fuel=fuelCap(v)*.8}const c=car;const cap=fuelCap(c);
 fbI.style.width=Math.max(0,c.fuel/cap*100)+'%';fuelT.textContent='⛽ '+c.fuel.toFixed(0)+'/'+cap+' L'+(c.fuel<cap*.15?' ⚠':'');hpI.style.width=(c.hp===undefined?100:c.hp)+'%';
 const near=FUELP&&Math.hypot(c.position.x-FUELP.x,c.position.z-FUELP.z)<3.4&&Math.abs(c.s)<4,open=FPL.style.display==='flex';
 fpb.textContent='⛽ تعبئة البنزين';fpb.style.display=near&&!open?'block':'none';FUELP.ring.material.opacity=.5+.3*Math.sin(T*3);if(open){if(!near)FPL.style.display='none';else c.s=0}
@@ -1627,7 +1627,7 @@ loop();
 
 // CITY_INTERIORS_V1: first enterable building prototype; isolated from the phone main branch.
 (()=>{
- const door={x:-68,z:-22.1},room={x:door.x,z:door.z-7},inside={active:false,back:null};
+ const door={x:-55,z:-8},room={x:door.x,z:door.z-7},inside={active:false,back:null};
  const group=new THREE.Group();scene.add(group);
  const base=H(room.x,room.z),wall=M(0xe6dcc9,{roughness:.9,side:THREE.DoubleSide}),trim=M(0x72543b,{roughness:.8,side:THREE.DoubleSide}),
        floor=M(0x9b8062,{roughness:.95,side:THREE.DoubleSide}),dark=M(0x292a2d,{roughness:.75}),
