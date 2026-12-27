@@ -66,7 +66,7 @@ const gc=document.createElement('canvas');gc.width=4;gc.height=256;
 scene.background=new THREE.CanvasTexture(gc);
 scene.fog=new THREE.Fog(0xcfe3f2,85,365);
 const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,520);
-const ren=new THREE.WebGLRenderer({antialias:(()=>{try{return JSON.parse(localStorage.getItem('cityCfg')||'{}').aa!==0}catch(e){return true}})()});
+const ren=new THREE.WebGLRenderer({antialias:!(/Android/i.test(navigator.userAgent))&&(()=>{try{return JSON.parse(localStorage.getItem('cityCfg')||'{}').aa!==0}catch(e){return true}})()});
 ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);
 ren.shadowMap.enabled=true;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;
 document.body.appendChild(ren.domElement);
@@ -1171,7 +1171,7 @@ if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);if(c.fuel<=0){toast('⛽ م
 if(c.hp<=0||c.wreck){toast('💥 السيارة تحطمت! أصلحها في الورشة',2.5);return}
 if(c.igBusy){cancelEngineStart(c);toast('⏹️ تم إلغاء محاولة التشغيل',1.5);return}
 startEng(c)}
-try{for(const id in SAVED.fuel){const c=CARMAP.get(id);if(c&&typeof SAVED.fuel[id]==='number'&&Number.isFinite(SAVED.fuel[id]))c.fuel=SAVED.fuel[id]}for(const c of cars){if(!Number.isFinite(c.fuel)||c.fuel<=0)c.fuel=fuelCap(c)*.8}saveCars()}catch(e){}
+try{for(const id in SAVED.fuel){const c=CARMAP.get(id);if(c&&typeof SAVED.fuel[id]==='number'&&Number.isFinite(SAVED.fuel[id]))c.fuel=SAVED.fuel[id]}for(const c of cars){if(!Number.isFinite(c.fuel)||c.fuel<fuelCap(c)*.35)c.fuel=fuelCap(c)*.8}saveCars()}catch(e){}
 function saveUp(){saveCars();try{localStorage.setItem('cityCash',String(cash))}catch(e){}}
 let FUELP=null;
 {const r=new THREE.Mesh(new THREE.RingGeometry(2.2,2.8,32),new THREE.MeshBasicMaterial({color:0xffc21a,transparent:true,opacity:.8,depthWrite:false}));r.rotation.x=-PI/2;r.position.set(15.5,.16,-10.4);scene.add(r);FUELP={x:15.5,z:-10.4,ring:r}}
@@ -1197,10 +1197,10 @@ igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف ال
 const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),QP=[{pr:1,sh:0,fog:210,npc:70},{pr:1.5,sh:1024,fog:245,npc:90},{pr:2,sh:2048,fog:285,npc:110}];
 let aaRestart=false;
 function saveCfg(){try{localStorage.setItem('cityCfg',JSON.stringify(CFG))}catch(e){}}
-function applyQ(){const q=QP[CFG.q]||QP[2];QPR=Math.min(devicePixelRatio,q.pr);SSF=CFG.aa===2?1.3:1;pr=Math.min(QPR*SSF,3);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
+function applyQ(){const mobileLow=/Android/i.test(navigator.userAgent);const q=QP[mobileLow?0:CFG.q]||QP[2];QPR=Math.min(devicePixelRatio,q.pr,mobileLow?1:2);SSF=mobileLow?1:CFG.aa===2?1.3:1;pr=Math.min(QPR*SSF,3);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
 const was=ren.shadowMap.enabled;if(q.sh){ren.shadowMap.enabled=true;if(sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}else ren.shadowMap.enabled=false;
 if(was!==ren.shadowMap.enabled)scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{m.needsUpdate=true})});
-scene.fog.far=q.fog;NPCD=q.npc;FPSCAP=CFG.fps;fpsEl.style.display=CFG.sf?'block':'none'}
+scene.fog.far=q.fog;NPCD=mobileLow?45:q.npc;FPSCAP=mobileLow?30:CFG.fps;fpsEl.style.display=CFG.sf?'block':'none'}
 function renderSet(){const sg=(arr,key,cur)=>`<div class="exr">${arr.map(([v,l])=>`<button class="ex ${cur===v?'on':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
 SP2.innerHTML=`<div id="tpn"><div class="th">⚙ الإعدادات</div>
 <div class="tr"><div><b>الجودة</b><div class="td">منخفض: بدون ظلال · متوسط · عالي: ظلال ودقة كاملة</div></div></div>${sg([[0,'منخفض'],[1,'متوسط'],[2,'عالي']],'q',CFG.q)}
@@ -1388,6 +1388,7 @@ function engOff(){
  if(tbg)tbg.gain.setTargetAtTime(0,t,.08);
 }
 
+let CITY_INTERIOR_CAMERA_SNAP=false;
 function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(clock.getDelta(),.05);pollGamepad(dt);if(gpActive&&Math.abs(gpLookX)+Math.abs(gpLookY)>.12){camYaw-=gpLookX*dt*2.2;camPitch=Math.max(.05,Math.min(1.1,camPitch+gpLookY*dt*1.8))}T+=dt;exhaustUpd();apUpd(dt);
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iy=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.y;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(EA.mode||engineView){ix=0;iy=0}
 let tp;
@@ -1409,7 +1410,7 @@ const dist=car?11:5.2,f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch
 const want=new THREE.Vector3(tp.x-f[0]*dist*cd,tp.y+(car?1.8:1.35)+dist*Math.sin(camPitch),tp.z-f[1]*dist*cd);want.y=Math.max(want.y,H(want.x,want.z)+1);
 if(engineView){const c=engineView;c.updateMatrixWorld(true);const a=camYaw-c.h,eye=c.localToWorld(new THREE.Vector3(Math.sin(a)*3.8,1.2+camPitch*1.2,1.6+Math.cos(a)*3.8)),focus=c.localToWorld(new THREE.Vector3(0,1.28,1.55));want.copy(eye);cp.copy(focus);cam.fov+=(48-cam.fov)*Math.min(1,dt*4)}
 else{cp.set(tp.x,tp.y+(car?1.8:1.3),tp.z);cam.fov+=((62+(car?Math.abs(car.s)*.35:0))-cam.fov)*Math.min(1,dt*4)}
-cam.updateProjectionMatrix();cam.position.lerp(want,1-Math.pow(.002,dt));cam.lookAt(cp);
+cam.updateProjectionMatrix();if(CITY_INTERIOR_CAMERA_SNAP){cam.position.copy(want);CITY_INTERIOR_CAMERA_SNAP=false}else cam.position.lerp(want,1-Math.pow(.002,dt));cam.lookAt(cp);
 sun.position.set(tp.x+80,100,tp.z+40);sun.target.position.copy(tp);sunMesh.position.copy(cam.position).addScaledVector(sunDir,480);
 dustUpd(dt);ren.render(scene,cam);PERF.end()}
 
@@ -1626,11 +1627,11 @@ loop();
 
 // CITY_INTERIORS_V1: first enterable building prototype; isolated from the phone main branch.
 (()=>{
- const door={x:-68,z:-22.1},room={x:420,z:420},inside={active:false,back:null};
+ const door={x:-68,z:-22.1},room={x:door.x,z:door.z-7.8},inside={active:false,back:null};
  const group=new THREE.Group();scene.add(group);
- const base=H(room.x,room.z),wall=M(0xe6dcc9,{roughness:.9}),trim=M(0x72543b,{roughness:.8}),
-       floor=M(0x9b8062,{roughness:.95}),dark=M(0x292a2d,{roughness:.75}),
-       glass=M(0x76b9d0,{roughness:.25,metalness:.1}),fabric=M(0x315b79,{roughness:.95}),
+ const base=H(room.x,room.z),wall=M(0xe6dcc9,{roughness:.9,side:THREE.DoubleSide}),trim=M(0x72543b,{roughness:.8,side:THREE.DoubleSide}),
+       floor=M(0x9b8062,{roughness:.95,side:THREE.DoubleSide}),dark=M(0x292a2d,{roughness:.75}),
+       glass=M(0x76b9d0,{roughness:.25,metalness:.1,side:THREE.DoubleSide}),fabric=M(0x315b79,{roughness:.95}),
        wood=M(0x765035,{roughness:.8}),light=M(0xffe3a8,{emissive:0xffc978,emissiveIntensity:.65});
  const box=(w,h,d,mat,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(room.x+x,base+y,room.z+z);m.castShadow=m.receiveShadow=true;group.add(m);return m};
  const floorMesh=box(14,.25,14,floor,0,-.12,0);
@@ -1651,7 +1652,9 @@ loop();
  box(1.2,.12,1.2,light,0,4.55,0);
  const lamp=new THREE.PointLight(0xffd99a,1.1,20);lamp.position.set(room.x,base+3.8,room.z);group.add(lamp);
  // Interior collision boundaries, split around the doorway.
- boxes.push(
+ const exteriorDoorBlock={x0:door.x-1.3,x1:door.x+1.3,z0:door.z-.25,z1:door.z+.25};
+ const interiorDoorBlock={x0:room.x-1.25,x1:room.x+1.25,z0:room.z+6.7,z1:room.z+7.2};
+ boxes.push(exteriorDoorBlock,interiorDoorBlock,
   {x0:room.x-7,x1:room.x+7,z0:room.z-7.2,z1:room.z-6.7},
   {x0:room.x-7.2,x1:room.x-6.7,z0:room.z-7,z1:room.z+7},
   {x0:room.x+6.7,x1:room.x+7.2,z0:room.z-7,z1:room.z+7},
@@ -1668,8 +1671,8 @@ loop();
  document.body.appendChild(label);
  const near=()=>{if(car)return false;const p=P.position;return Math.hypot(p.x-(inside.active?room.x:door.x),p.z-(inside.active?room.z+5.7:door.z))<3.1};
  const act=()=>{
-  if(!inside.active){inside.back={x:P.position.x,y:P.position.y,z:P.position.z};inside.active=true;P.position.set(room.x,base,room.z+5.5);P.vx=P.vz=0;camYaw=Math.PI;toast('🏠 دخلت المنزل',2)}
-  else{inside.active=false;const b=inside.back||{x:door.x,y:H(door.x,door.z),z:door.z-2};P.position.set(b.x,b.y,b.z-1.4);P.vx=P.vz=0;toast('خرجت إلى الشارع',2)}
+  if(!inside.active){inside.back={x:P.position.x,y:P.position.y,z:P.position.z};inside.active=true;P.position.set(room.x,base,room.z+5.5);P.vx=P.vz=0;camYaw=Math.PI;CITY_INTERIOR_CAMERA_SNAP=true;toast('🏠 دخلت المنزل',2)}
+  else{inside.active=false;const outZ=door.z+2.2;P.position.set(door.x,H(door.x,outZ),outZ);P.vx=P.vz=0;CITY_INTERIOR_CAMERA_SNAP=true;toast('خرجت إلى الشارع',2)}
  };
  label.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(near())act()});
  // Low-frequency proximity check; no per-frame scene work is added.
