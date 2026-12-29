@@ -66,9 +66,9 @@ const gc=document.createElement('canvas');gc.width=4;gc.height=256;
 scene.background=new THREE.CanvasTexture(gc);
 scene.fog=new THREE.Fog(0xcfe3f2,85,365);
 const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,520);
-const ren=new THREE.WebGLRenderer({antialias:(()=>{try{return JSON.parse(localStorage.getItem('cityCfg')||'{}').aa!==0}catch(e){return true}})()});
-ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);
-ren.shadowMap.enabled=true;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;
+const ren=new THREE.WebGLRenderer({antialias:(()=>{try{return JSON.parse(localStorage.getItem('cityCfg')||'{}').aa!==0}catch(e){return false}})(),powerPreference:'high-performance'});
+ren.setPixelRatio(Math.min(devicePixelRatio||1,1.25));ren.setSize(innerWidth,innerHeight);
+ren.shadowMap.enabled=false;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.1;
 document.body.appendChild(ren.domElement);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
 scene.add(new THREE.HemisphereLight(0xe8f2ff,0x5a6a50,.85));
@@ -791,7 +791,7 @@ function toggleLamps(){if(!car||car.ap)return;setCarLamps(car,!car.lampOn);if(LA
 const LAMPB=document.createElement('button');LAMPB.id='cityLampToggle';LAMPB.type='button';LAMPB.textContent='💡 تشغيل الأنوار';LAMPB.style.cssText='display:none;position:fixed;right:16px;bottom:190px;z-index:60;padding:11px 14px;border:1px solid #d7b65c;border-radius:12px;background:#17212c;color:#fff;font:700 14px system-ui;box-shadow:0 3px 12px #0008;touch-action:manipulation';document.body.appendChild(LAMPB);LAMPB.addEventListener('pointerdown',e=>{e.preventDefault();toggleLamps()});
 
 function sendPres(t){if(!ROOM||!ME||t-lastPS<.15)return;lastPS=t;const c=car,o=c||P,cid=c&&c.cid&&!c.nogo?c.cid:null;
-const d={n:ME,st:window.PSTYLE||'thobe',x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),h:+(c?c.h:P.rotation.y).toFixed(2),c:cid,s:+(c?c.s:Math.hypot(P.vx||0,P.vz||0)).toFixed(1)};
+const d={n:ME,st:window.PSTYLE||'thobe',x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),h:+(c?c.h:P.rotation.y).toFixed(2),c:cid,s:+(c?c.s:Math.hypot(P.vx||0,P.vz||0)).toFixed(1),en:!!(c&&c.ign),rpm:c?Math.round(c.rpm||900):0,th:c?Math.max(0,Math.min(1,thNow||0)):0};
 if(c&&c.towedCar){const q=c.towedCar;d.tw={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+(q.h||0).toFixed(2)}}
 if(lastTowDrop)d.tu=lastTowDrop;
 if(prevCar&&prevCar!==cid){const pc=CARMAP.get(prevCar);if(pc)d.pk={c:prevCar,x:+pc.position.x.toFixed(2),z:+pc.position.z.toFixed(2),h:+(pc.h||0).toFixed(2)}}
@@ -809,12 +809,18 @@ function netApplyDelta(m){for(const[id,d]of m.p||[]){const cur=NETP.get(id);if(c
 function onDeny(id,o){const c=CARMAP.get(id);if(!c)return;if(o)c.own=o;c.denyT=T;c.sv=undefined;if(car!==c)return;
 const r=[Math.cos(c.h),-Math.sin(c.h)];P.position.set(c.position.x+r[0]*3,0,c.position.z+r[1]*3);P.visible=true;EA.mode=0;P.scale.setScalar(.65);   // a denial usually arrives in the middle of the enter animation, which shrinks the player: restore the normal size
 car=null;riding=null;document.body.classList.remove('riding');dash.style.display=gb.style.display='none';engOff();setIn(0)}
+const REMOTE_ENG=new Map();
+function remoteEngine(id,q,x,z){if(!AC){try{initAudio()}catch(e){return}}if(!AC||!mg)return;let r=REMOTE_ENG.get(id);
+if(!r){const o1=AC.createOscillator(),o2=AC.createOscillator(),f=AC.createBiquadFilter(),p=AC.createStereoPanner(),g=AC.createGain();o1.type='sawtooth';o2.type='triangle';f.type='lowpass';o1.connect(f);o2.connect(f);f.connect(p);p.connect(g);g.connect(mg);o1.start();o2.start();r={o1,o2,f,p,g};REMOTE_ENG.set(id,r)}
+const rpm=Math.max(850,Math.min(7600,q.rpm||900)),load=Math.max(0,Math.min(1,q.th||0)),lp=car?car.position:P.position,d=Math.hypot(x-lp.x,z-lp.z),near=Math.max(0,1-d/75);
+r.o1.frequency.setTargetAtTime(rpm/15,AC.currentTime,.08);r.o2.frequency.setTargetAtTime(rpm/30,AC.currentTime,.1);r.f.frequency.setTargetAtTime(650+rpm*.42+load*900,AC.currentTime,.1);r.p.pan.setTargetAtTime(Math.max(-1,Math.min(1,(x-lp.x)/28)),AC.currentTime,.12);r.g.gain.setTargetAtTime(q.en?near*(.035+load*.065):0,AC.currentTime,.12)}
+function remoteEngineStop(id){const r=REMOTE_ENG.get(id);if(!r)return;try{r.g.gain.setTargetAtTime(0,AC.currentTime,.05);r.o1.stop(AC.currentTime+.2);r.o2.stop(AC.currentTime+.2)}catch(e){}REMOTE_ENG.delete(id)}
 function remUpd(dt){const seen=new Set(),names=[];netCars();
 for(const p of PEERS){if(p.isMe||p.kind!=='viewer')continue;const q=p.presence;if(!q||typeof q.x!=='number'||typeof q.z!=='number')continue;const nm=String(q.n||'لاعب').slice(0,14);seen.add(p.peer);names.push(nm);
 let e=RP.get(p.peer);if(!e){const g=q.st==='custom'&&CUSTOM_READY?customChar():buildPerson(q.st||'casual',new THREE.Color().setHSL(R(),.5,.5),0);g.scale.setScalar(.65);scene.add(g);e={g,nm:'',st:q.st||'casual',x:q.x,z:q.z,h:q.h||0,cid:undefined,ea:null};RP.set(p.peer,e)}
 if(e.st!==(q.st||'casual')){e.st=q.st||'casual';restyle(e.g,e.st)}
 if(e.nm!==nm){if(e.tg)e.g.remove(e.tg);e.tg=nameTag(nm);e.g.add(e.tg);e.nm=nm}
-const cid=typeof q.c==='string'?q.c:null,cr=cid?CARMAP.get(cid):null,twid=q.tw&&typeof q.tw.c==='string'?q.tw.c:null;
+const cid=typeof q.c==='string'?q.c:null,cr=cid?CARMAP.get(cid):null,twid=q.tw&&typeof q.tw.c==='string'?q.tw.c:null;remoteEngine(p.peer,q,e.x,e.z);
 if(e.tw&&e.tw!==twid){const old=CARMAP.get(e.tw);if(old&&old.towedBy===e.twCarrier)old.towedBy=null}if(e.tw!==twid){e.tw=twid;e.twCarrier=cid}
 // v25b: when a remote player's car state changes, replay the same enter / exit animation the local player sees.
 // The state change IS the event, so this costs no extra network data. First sight of a player plays nothing.
@@ -833,7 +839,7 @@ if(twid){const target=CARMAP.get(twid);if(target){const p=toWorld(cr,0,-2.55);ta
  else e.g.visible=false}
 else{if(ea&&ea.m===2){const o=xPose(ea.car,ea.t);applyPose(e.g,ea.car,o);setDoor(ea.car,o.door);if((o.done&&(!ea.car.door||ea.car.door.ang<.08))||ea.t>3.5){e.ea=null;e.g.scale.setScalar(.65)}}
  else{e.g.visible=true;e.g.position.set(e.x,H(e.x,e.z),e.z);e.g.rotation.y=e.h;walk2(e.g,q.s||0,T+e.x);if(ea)e.ea=null}}}
-for(const[id,e]of RP)if(!seen.has(id)){if(e.tw){const q=CARMAP.get(e.tw);if(q)q.towedBy=null}scene.remove(e.g);RP.delete(id)}
+for(const[id,e]of RP)if(!seen.has(id)){remoteEngineStop(id);if(e.tw){const q=CARMAP.get(e.tw);if(q)q.towedBy=null}scene.remove(e.g);RP.delete(id)}
 plEl.style.display=names.length?'block':'none';plEl.textContent='👥 '+names.join('، ');tagsUpd();VOICE.tick(dt)}
 try{nmi.value=localStorage.getItem('pname')||''}catch(e){}
 function goName(){const v=(nmi.value||'').trim().slice(0,14)||'لاعب';ME=v;try{localStorage.setItem('pname',v)}catch(e){}nmEl.style.display='none';try{localStorage.setItem('pstyle',window.PSTYLE)}catch(e){}restyle(P,window.PSTYLE);if(P.tg)P.remove(P.tg);P.tg=nameTag(v);P.tg.position.y=3.05;P.add(P.tg);startRoom();if(AC&&AC.resume)AC.resume()}
@@ -1078,11 +1084,11 @@ const fail=()=>{WSCONN=0;res(false)};
 ws.onopen=()=>{ok=true;clearTimeout(to);WSCONN=0;{const _s=ws.send.bind(ws);ws.send=d=>{NETB.tx+=d.length;return _s(d)}}WSX=ws;WSTRY=0;NETMODE=1;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();LASTSTATIC='';LASTSIG='';LASTSENT=0;ws.send(JSON.stringify({t:'h',k:NETKEY}));
 ROOM={presence:o=>{const nop={catch(){}};if(ws.readyState!==1)return nop;const now=performance.now(),m=Object.assign({},o),stat=o.n+'|'+o.st;
 if(stat===LASTSTATIC){delete m.n;delete m.st}                       // name + look are sent only when they change
-m.vo=VOICE.vo;m.mk=VOICE.mk;const sig=m.x+','+m.z+','+m.h+','+m.s+','+m.c+','+m.vo+','+m.mk+','+JSON.stringify(m.tw||null)+','+JSON.stringify(m.tu||null);
+m.vo=VOICE.vo;m.mk=VOICE.mk;const sig=m.x+','+m.z+','+m.h+','+m.s+','+m.c+','+m.vo+','+m.mk+','+m.en+','+m.rpm+','+m.th+','+JSON.stringify(m.tw||null)+','+JSON.stringify(m.tu||null);
 if(!m.pk&&stat===LASTSTATIC&&sig===LASTSIG&&now-LASTSENT<5000)return nop;   // nothing changed: only a slow 5 s refresh. Liveness is NOT decided by this: the server uses the real connection (ping/pong)
 LASTSTATIC=stat;LASTSIG=sig;LASTSENT=now;ws.send(JSON.stringify({t:'p',d:m}));return nop}};res(true)};
 ws.onmessage=e=>{try{NETB.rx+=e.data.length;const m=JSON.parse(e.data);if(WSX!==ws)return;
-if(m.t==='s')netApplyFull(m);else if(m.t==='u')netApplyDelta(m);else if(m.t==='v')VOICE.signal(m);else if(m.t==='i')VOICE.setIce(m.ice);else if(m.t==='pong'){PONGN=Math.max(PONGN,m.n|0);if(PINGAT[m.n]){NETRTT=Math.round(performance.now()-PINGAT[m.n]);delete PINGAT[m.n]}}else if(m.t==='b')brkRemote(m.k,m.x,m.z,false);else if(m.t==='td'){if(car&&car.towedCar&&car.towedCar.cid===m.c){const q=car.towedCar;towDropNow(car);q.towedBy=null;toast('⚠️ سيارة محجوزة للاعب آخر',2)}}else if(m.t==='r'){for(const id of m.k||[])brkRepair(id)}
+if(m.t==='s')netApplyFull(m);else if(m.t==='u')netApplyDelta(m);else if(m.t==='v')VOICE.signal(m);else if(m.t==='i')VOICE.setIce(m.ice);else if(m.t==='v')VOICE.signal(m);else if(m.t==='pong'){PONGN=Math.max(PONGN,m.n|0);if(PINGAT[m.n]){NETRTT=Math.round(performance.now()-PINGAT[m.n]);delete PINGAT[m.n]}}else if(m.t==='b')brkRemote(m.k,m.x,m.z,false);else if(m.t==='td'){if(car&&car.towedCar&&car.towedCar.cid===m.c){const q=car.towedCar;towDropNow(car);q.towedBy=null;toast('⚠️ سيارة محجوزة للاعب آخر',2)}}else if(m.t==='r'){for(const id of m.k||[])brkRepair(id)}
 else if(m.t==='d')onDeny(m.c,m.o);
 else if(m.t==='k'){NETMODE=0;const k=document.createElement('div');k.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#a33;color:#fff;padding:8px 14px;border-radius:8px;z-index:99;font:14px system-ui';k.textContent='\u26a0 \u062a\u0645 \u0641\u062a\u062d \u0627\u0644\u0644\u0639\u0628\u0629 \u0641\u064a \u0646\u0627\u0641\u0630\u0629 \u0623\u062e\u0631\u0649';document.body.appendChild(k)}}catch(_){}};
 ws.onerror=()=>{if(!ok){clearTimeout(to);fail()}};
@@ -1161,7 +1167,7 @@ function hoodUpd(dt){for(const c of cars){const h=c.hood;if(!h)continue;if(Math.
 if(engineView&&(!engineView.hood||engineView.hood.open<.5||Math.abs(engineView.s||0)>3)){engineView=null;EI.textContent='👁 معاينة المحرك'}
 const t=riding?null:hoodTarget();HD.style.display=t?'block':'none';if(t)HD.textContent=t.hood.tgt?'🔧 اقفل الكبوت':'🔧 افتح الكبوت';EI.style.display=t&&t.hood.open>.55?'block':'none';HINF.style.display=(t&&t.hood.tgt&&t.hood.open>.5)?'block':'none';if(t&&t.hood.tgt){const u=t.tun||UP0,hp=Math.round((t.tk?280:360)*(1+pwr(u)/100));HINF.textContent='⚙ '+(t.tk?'ديزل 2.8L':'V8 4.0L')+' · '+hp+' حصان · المكينة '+u.eng+' · تيربو '+(u.trb?'✓':'✗')+' · فلتر '+u.flt}}
 // v24: fuel, ignition, settings, FPV, animations
-let CFG={q:2,fps:60,aa:1,sf:1,fpv:0};try{Object.assign(CFG,JSON.parse(localStorage.getItem('cityCfg')||'{}'))}catch(e){}
+let CFG={q:0,fps:60,aa:1,sf:1,fpv:0,cam:11};try{Object.assign(CFG,JSON.parse(localStorage.getItem('cityCfg')||'{}'))}catch(e){}
 let QPR=Math.min(devicePixelRatio,2),SSF=1,FPSCAP=CFG.fps,NPCD=110,lastF=0,fpsN=0,fpsT=0,fpsV=0;
 const fuelCap=c=>c.tk?80:55,PRICE=3,tempI=document.querySelector('#tempb i'),tempT=document.getElementById('tempt');
 function ignStep(c,dt,th){if(c.ap)return 1;if(!c.ign){E.hold=1;c.rpm*=.9;c.tempC=Math.max(20,(c.tempC||20)-dt*.2);return 0}
@@ -1197,25 +1203,28 @@ feb.textContent='🚚 بنزين طوارئ · $150';feb.style.display=(c.fuel<=
 igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف المحرك':'🔑 تشغيل المحرك';igb.className=c.ign?'on':'';LAMPB.style.display=c.ap?'none':'block';LAMPB.textContent=c.lampOn?'💡 إطفاء الأنوار':'💡 تشغيل الأنوار';if(revBtn)revBtn.style.display=c.tk?'none':'block';TOWB.style.display=c.flatbed?'block':'none';TOWB.disabled=!!c.towBusy;if(c.flatbed)TOWB.textContent=c.towBusy?'⏳ جارٍ تحريك المنصة…':c.towedCar?'⬇ إنزال السيارة':'⬆ تحميل سيارة'}
 // ---------- enter / exit animation
 // ---------- settings
-const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),QP=[{pr:1,sh:0,fog:210,npc:70},{pr:1.5,sh:1024,fog:245,npc:90},{pr:2,sh:2048,fog:285,npc:110}];
+const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),mobileGPU=/Android|iPhone|iPad/i.test(navigator.userAgent),QP=[null,{pr:.65,sh:0,fog:165,npc:12},{pr:.8,sh:0,fog:195,npc:18},{pr:.95,sh:mobileGPU?512:1024,fog:225,npc:26},{pr:1.1,sh:mobileGPU?768:2048,fog:265,npc:34}];
+function qualityLevel(){if(CFG.q>0)return Math.max(1,Math.min(4,CFG.q));const cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;if(mobileGPU&&(mem<=4||cores<=4))return 1;if(mem>=8&&cores>=8)return 4;if(mem>=6&&cores>=6)return 3;return 2}
 let aaRestart=false;
 function saveCfg(){try{localStorage.setItem('cityCfg',JSON.stringify(CFG))}catch(e){}}
-function applyQ(){const q=QP[CFG.q]||QP[2];QPR=Math.min(devicePixelRatio,q.pr);SSF=CFG.aa===2?1.3:1;pr=Math.min(QPR*SSF,3);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
+function applyQ(){const q=QP[qualityLevel()]||QP[2];QPR=Math.min(devicePixelRatio||1,q.pr,mobileGPU?1.1:2);SSF=CFG.aa===2?1.05:1;pr=Math.min(QPR*SSF,mobileGPU?1.1:2);ren.setPixelRatio(pr);ren.setSize(innerWidth,innerHeight);
 const was=ren.shadowMap.enabled;if(q.sh){ren.shadowMap.enabled=true;if(sun.shadow.mapSize.x!==q.sh){sun.shadow.mapSize.set(q.sh,q.sh);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}}else ren.shadowMap.enabled=false;
 if(was!==ren.shadowMap.enabled)scene.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{m.needsUpdate=true})});
 scene.fog.far=q.fog;NPCD=q.npc;FPSCAP=CFG.fps;fpsEl.style.display=CFG.sf?'block':'none'}
-function renderSet(){const sg=(arr,key,cur)=>`<div class="exr">${arr.map(([v,l])=>`<button class="ex ${cur===v?'on':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
+function renderSet(){const box=SP2.querySelector('#tpn'),scroll=box?box.scrollTop:0;const sg=(arr,key,cur)=>`<div class="exr">${arr.map(([v,l])=>`<button class="ex ${cur===v?'on':''}" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
 SP2.innerHTML=`<div id="tpn"><div class="th">⚙ الإعدادات</div>
-<div class="tr"><div><b>الجودة</b><div class="td">منخفض: بدون ظلال · متوسط · عالي: ظلال ودقة كاملة</div></div></div>${sg([[0,'منخفض'],[1,'متوسط'],[2,'عالي']],'q',CFG.q)}
-<div class="tr"><div><b>معدل الإطار</b><div class="td">أقصى عدد إطارات بالثانية</div></div></div>${sg([[30,'30'],[60,'60'],[0,'بلا حد']],'fps',CFG.fps)}
+<div class="tr"><div><b>جودة الرسومات</b><div class="td">تلقائي يختار حسب قوة الجوال</div></div></div>${sg([[0,'تلقائي'],[1,'خفيف'],[2,'متوسط'],[3,'مرتفع'],[4,'فائق']],'q',CFG.q)}
+<div class="tr"><div><b>معدل الإطارات</b><div class="td">الحد الأقصى للإطارات بالثانية</div></div></div>${sg([[30,'30'],[60,'60'],[120,'120']],'fps',CFG.fps)}
+<div class="tr"><div><b>مسافة الكاميرا</b><div class="td">قريب / بعيد</div></div><b id="camval">${Math.round(CFG.cam)} م</b></div><div style="padding:4px 2px 12px"><input id="camrange" type="range" min="7" max="20" step="1" value="${CFG.cam}" style="width:100%;accent-color:#e8a23a"></div>
 <div class="tr"><div><b>تنعيم الحواف</b><div class="td">${aaRestart?'<span style="color:#ffb347">يحتاج إعادة تشغيل اللعبة</span> <button data-k="rl" style="padding:4px 8px">إعادة</button>':'إيقاف / عادي / عالي'}</div></div></div>${sg([[0,'إيقاف'],[1,'عادي'],[2,'عالي']],'aa',CFG.aa)}
 <div class="tr"><div><b>عرض الـ FPS</b></div><button class="ex ${CFG.sf?'on':''}" data-k="sf" data-v="${CFG.sf?0:1}">${CFG.sf?'مفعّل':'معطّل'}</button></div>
 <div class="tr"><div><b>المنظور الأول</b><div class="td">الكاميرا من عين السائق</div></div><button class="ex ${CFG.fpv?'on':''}" data-k="fpv" data-v="${CFG.fpv?0:1}">${CFG.fpv?'مفعّل':'معطّل'}</button></div>
-<div class="tr"><div><b>الدردشة الصوتية</b><div class="td">${VOICE.supported?(VOICE.secure?'سماع اللاعبين القريبين والتحدث بالمايك':'<span style="color:#ffb347">المايك يحتاج اتصال آمن HTTPS</span>'):'غير مدعومة في هذا المتصفح'}</div></div><button class="ex ${VOICE.enabled?'on':''}" data-k="voice" data-v="${VOICE.enabled?0:1}">${VOICE.enabled?'مفعّلة':'معطّلة'}</button></div>
-<button class="cl" data-k="x">إغلاق</button></div>`}
+<div class="tr"><div><b>الدردشة الصوتية</b><div class="td">${VOICE.supported?(VOICE.secure?'سماع اللاعبين القريبين والتحدث بالمايك':'<span style="color:#ffb347">المايك يحتاج اتصال آمن HTTPS</span>'):'غير مدعومة في هذا المتصفح'}</div></div><button class="ex ${VOICE.enabled?'on':''}" data-k="voice" data-v="${VOICE.enabled?0:1}">${VOICE.enabled?'مفعّلة':'معطّلة'}</button></div><button class="cl" data-k="x">إغلاق</button></div>`;
+const panel=SP2.querySelector('#tpn');panel.scrollTop=scroll;}
+SP2.addEventListener('input',e=>{if(e.target.id==='camrange'){CFG.cam=+e.target.value;const v=SP2.querySelector('#camval');if(v)v.textContent=Math.round(CFG.cam)+' م';saveCfg()}});
 SP2.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b)return;const k=b.dataset.k,v=+b.dataset.v;if(k==='x'){SP2.style.display='none';return}if(k==='rl'){location.reload();return}
 if(k==='aa'){if((CFG.aa===0)!==(v===0))aaRestart=true;CFG.aa=v}else if(k==='q')CFG.q=v;else if(k==='fps')CFG.fps=v;else if(k==='sf')CFG.sf=v;else if(k==='voice')VOICE.setEnabled(!!v);else if(k==='fpv')CFG.fpv=v;
-saveCfg();applyQ();renderSet()});
+saveCfg();applyQ();const box=SP2.querySelector('#tpn'),pos=box?box.scrollTop:0;renderSet();const next=SP2.querySelector('#tpn');if(next)next.scrollTop=pos});
 stg.addEventListener('pointerdown',e=>{e.preventDefault();renderSet();SP2.style.display='flex'});
 applyQ();
 function perf(dt){pf+=dt;pn++;fpsN++;fpsT+=dt;if(fpsT>=.5){fpsV=Math.round(fpsN/fpsT);fpsN=0;fpsT=0;if(CFG.sf)fpsEl.textContent=(PERF.o.fps||fpsV)+' FPS'}   // v26: show the REAL frame rate (fpsV is computed from a clamped dt, so it over-reports below 20 fps); fpsV still drives the adaptive quality
@@ -1408,7 +1417,7 @@ act.style.display='block';act.textContent='🚶 نزول';sp.textContent='';dash
 npcUpd(dt);towFrame(dt);for(const c of []){const dx=0,dz=0,d=0;
 if(d<1.5){c.t=[c.position.x+(R()-.5)*50,c.position.z+(R()-.5)*50]}else{c.position.x+=dx/d*1.6*dt;c.position.z+=dz/d*1.6*dt;c.rotation.y=Math.atan2(dx,dz);if(push(c.position,.6))c.t=[c.position.x+(R()-.5)*50,c.position.z+(R()-.5)*50]}
 c.position.y=H(c.position.x,c.position.z);walk(c,true,T+c.ph)}
-const dist=car?11:5.2,f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch);
+const dist=car?CFG.cam:Math.max(3.5,CFG.cam*.48),f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch);
 const want=new THREE.Vector3(tp.x-f[0]*dist*cd,tp.y+(car?1.8:1.35)+dist*Math.sin(camPitch),tp.z-f[1]*dist*cd);want.y=Math.max(want.y,H(want.x,want.z)+1);
 if(engineView){const c=engineView;c.updateMatrixWorld(true);const a=camYaw-c.h,eye=c.localToWorld(new THREE.Vector3(Math.sin(a)*3.8,1.2+camPitch*1.2,1.6+Math.cos(a)*3.8)),focus=c.localToWorld(new THREE.Vector3(0,1.28,1.55));want.copy(eye);cp.copy(focus);cam.fov+=(48-cam.fov)*Math.min(1,dt*4)}
 else{cp.set(tp.x,tp.y+(car?1.8:1.3),tp.z);cam.fov+=((62+(car?Math.abs(car.s)*.35:0))-cam.fov)*Math.min(1,dt*4)}
