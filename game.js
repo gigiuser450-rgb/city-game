@@ -1571,7 +1571,7 @@ const VOICE=(()=>{
    track=stream.getAudioTracks()[0];track.onended=()=>stopMic('ended');micOn=true;
    selfSrc=vctx.createMediaStreamSource(stream);selfAn=vctx.createAnalyser();selfAn.fftSize=512;selfSrc.connect(selfAn);selfAn.buf=new Float32Array(512);
    for(const v of peers.values())v.sender.replaceTrack(track).catch(()=>{})}
-  catch(e){micOn=false;toast(e&&(e.name==='NotAllowedError'||e.name==='SecurityError')?'تم رفض إذن المايك: فعّله من إعدادات المتصفح للموقع':'تعذّر تشغيل المايك',4)}
+  catch(e){micOn=false;const n=e&&e.name;toast(n==='NotAllowedError'||n==='SecurityError'?'تم رفض إذن المايك: فعّله من إعدادات المتصفح للموقع':n==='NotFoundError'?'لم يُعثر على مايك في هذا الجهاز':n==='NotReadableError'?'المايك مستخدم من تطبيق آخر':'تعذّر تشغيل المايك',4)}
   micBusy=false;draw()}
  function stopMic(why){if(stream)for(const t of stream.getTracks())t.stop();stream=null;track=null;const was=micOn;micOn=false;selfSp=0;
   try{selfSrc&&selfSrc.disconnect()}catch(e){}selfSrc=null;selfAn=null;for(const v of peers.values())v.sender.replaceTrack(null).catch(()=>{});
