@@ -65,6 +65,7 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  if(m.t==='b'){const t0=Date.now();if(t0-(peer.b0||0)>1000){peer.b0=t0;peer.bc=0}if(++peer.bc>10)return;const k=m.k;
   if(typeof k==='string'&&BRK_RE.test(k)&&!broken.has(k)&&broken.size<600){const x=clampv(m.x),z=clampv(m.z);broken.set(k,{x,z,t:t0});const msg=JSON.stringify({t:'b',k,x,z});for(const p of peers.values())if(p!==peer&&!p.dead)send(p.socket,msg)}return}
  if(m.t==='ping'){if(typeof m.n==='number')send(peer.socket,JSON.stringify({t:'pong',n:m.n}));return}
+ if(m.t==='v'){const to=typeof m.to==='string'?m.to:'',k=m.k;if(!ID_RE.test(to)||!['o','a','c','x'].includes(k)||now-(peer.v0||0)<12)return;peer.v0=now;const dest=peers.get(to);if(!dest||dest.dead)return;let d=m.d;if(k==='x')d=null;else{if(!d||typeof d!=='object'||JSON.stringify(d).length>3500)return}send(dest.socket,JSON.stringify({t:'v',from:peer.id,k,d}));return}
  if(m.t!=='p'||!m.d||typeof m.d!=='object')return;
  if(now-peer.last<40)return;peer.last=now;const d=m.d;
  let c=typeof d.c==='string'&&ID_RE.test(d.c)?d.c:null;
@@ -73,7 +74,7 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  else if(c){const k=cars.get(c);if(k){k.x=num(d.x);k.z=num(d.z);k.h=num(d.h)}}
  if(d.n!==undefined)peer.n=String(d.n||'Player').replace(/[<>&"]/g,'').slice(0,14);
  if(d.st!==undefined)peer.st=String(d.st||'thobe').replace(/[^a-z]/g,'').slice(0,10);
- const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s)};
+ const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,en:d.en===true,rpm:Math.max(0,Math.min(8000,num(d.rpm))),th:Math.max(0,Math.min(1,num(d.th)))};
  if(!peer.p||JSON.stringify(peer.p)!==JSON.stringify(np)){peer.p=np;dirty=true}}   // an identical presence changes nothing
 
 // A reconnecting client (same page, new socket) presents the same token: its old session is replaced and its car ownership is handed over.
