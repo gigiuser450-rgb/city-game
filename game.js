@@ -59,7 +59,6 @@ function applySaved(c){const id=c.cid;if(!id)return;const u=SAVED.up[id];if(u&&t
 // saves merge into SAVED, so data of a car that is not loaded on this device (e.g. the Hilux model failed to load) is never wiped
 function saveCars(){try{for(const c of cars){const id=c.cid;if(!id)continue;if(c.tun)SAVED.up[id]=c.tun;if(c.fuel!==undefined)SAVED.fuel[id]=c.fuel;if(c.hp!==undefined)SAVED.hp[id]=c.hp}
 localStorage.setItem('cityUp2',JSON.stringify(SAVED.up));localStorage.setItem('cityFuel2',JSON.stringify(SAVED.fuel));localStorage.setItem('cityHp2',JSON.stringify(SAVED.hp))}catch(e){}}
-const CAR_OWNER_TOKEN=(()=>{try{const p=new URLSearchParams(location.search).get('carOwner');if(p){localStorage.setItem('cityCarOwnerToken',p);history.replaceState(null,'',location.pathname+location.hash)}return localStorage.getItem('cityCarOwnerToken')||''}catch(e){return ''}})();
 const NETKEY=(Math.random().toString(36).slice(2,12)+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 const scene=new THREE.Scene();
 const gc=document.createElement('canvas');gc.width=4;gc.height=256;
@@ -790,7 +789,7 @@ function addExhaustKit(c){const metal=new THREE.MeshStandardMaterial({color:0x74
 
 
 function sendPres(t){if(!ROOM||!ME||t-lastPS<.15)return;lastPS=t;const c=car,o=c||P,cid=c&&c.cid&&!c.nogo?c.cid:null;
-const d={n:ME,st:window.PSTYLE||'thobe',x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),h:+(c?c.h:P.rotation.y).toFixed(2),c:cid,s:+(c?c.s:Math.hypot(P.vx||0,P.vz||0)).toFixed(1),en:!!(c&&c.ign),rpm:c?Math.round(c.rpm||900):0,th:c?Math.max(0,Math.min(1,thNow||0)):0,ownerKey:CAR_OWNER_TOKEN};
+const d={n:ME,st:window.PSTYLE||'thobe',x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),h:+(c?c.h:P.rotation.y).toFixed(2),c:cid,s:+(c?c.s:Math.hypot(P.vx||0,P.vz||0)).toFixed(1),en:!!(c&&c.ign),rpm:c?Math.round(c.rpm||900):0,th:c?Math.max(0,Math.min(1,thNow||0)):0};
 if(c&&c.towedCar){const q=c.towedCar;d.tw={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+(q.h||0).toFixed(2)}}
 if(lastTowDrop)d.tu=lastTowDrop;
 if(prevCar&&prevCar!==cid){const pc=CARMAP.get(prevCar);if(pc)d.pk={c:prevCar,x:+pc.position.x.toFixed(2),z:+pc.position.z.toFixed(2),h:+(pc.h||0).toFixed(2)}}
@@ -1174,7 +1173,7 @@ if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);
 if(c.fuel<=0){c.fuel=0;c.ign=0;stopEngineSound(c);toast('⛽ خلص البنزين!',4);return 0}
 const t=c.tun||UP0,sp=Math.abs(c.s),load=Math.max(0,th),target=88+(c.tk?4:0)+load*24;c.tempC=(c.tempC||20)+(target-(c.tempC||20))*Math.min(1,dt/(target>(c.tempC||20)?38:24));
 const rate=(.004+.09*load*(.5+.5*Math.min(1,sp/40)))*(1+.08*t.eng+.1*t.trb);c.fuel=Math.max(0,c.fuel-rate*dt);return 1}
-function toggleIgn(){const c=car;if(!c||c.ap)return;if(!CAR_OWNER_TOKEN){toast('تشغيل السيارات متاح من جهاز المالك فقط',2.5);return}if(c.ign){c.ign=0;E.hold=1;E.rpm=0;stopEngineSound(c);toast('⏻ تم إيقاف المحرك',1.5);return}
+function toggleIgn(){const c=car;if(!c||c.ap)return;if(c.ign){c.ign=0;E.hold=1;E.rpm=0;stopEngineSound(c);toast('⏻ تم إيقاف المحرك',1.5);return}
 if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);if(c.fuel<=0){toast('⛽ ما يشتغل: البنزين خلص',2.5);return}
 if(c.hp<=0||c.wreck){toast('💥 السيارة تحطمت! أصلحها في الورشة',2.5);return}
 if(c.igBusy){cancelEngineStart(c);toast('⏹️ تم إلغاء محاولة التشغيل',1.5);return}
