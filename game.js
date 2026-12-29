@@ -4,7 +4,7 @@ const R=Math.random,PI=Math.PI;
 let RSs=24024;function seedRS(v){RSs=v>>>0}
 function RS(){RSs=(RSs+0x6D2B79F5)>>>0;let t=RSs;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}
 // v25: stable string ids for cars. The array index is no longer used on the network.
-const CARMAP=new Map();function regCar(c,id){c.cid=id;CARMAP.set(id,c);if(DOORSPEC[id])addDoor(c,DOORSPEC[id]);addCarLights(c);addExhaustKit(c);return c}
+const CARMAP=new Map();function regCar(c,id){c.cid=id;CARMAP.set(id,c);if(DOORSPEC[id])addDoor(c,DOORSPEC[id]);addExhaustKit(c);return c}
 // v26: hinged driver door (+x side, the side the player has always entered from). Surface x of each body was measured on the real meshes.
 const DOORSPEC={c0:{xs:1.02,cx:.81},c1:{xs:1.02,cx:.81},c2:{xs:1.02,cx:.81},c3:{xs:1.02,cx:.81},c4:{xs:1.02,cx:.81},tk1:{xs:.9,cx:.9},sd1:{xs:.93,cx:.77}},DDEF={xs:.95,cx:.8,zh:.7,len:1.3,y0:.4,h:.64},DOOR_ANG=1.15,ANIMK=1.25;
 let DGL=null,DCH=null;
@@ -59,6 +59,7 @@ function applySaved(c){const id=c.cid;if(!id)return;const u=SAVED.up[id];if(u&&t
 // saves merge into SAVED, so data of a car that is not loaded on this device (e.g. the Hilux model failed to load) is never wiped
 function saveCars(){try{for(const c of cars){const id=c.cid;if(!id)continue;if(c.tun)SAVED.up[id]=c.tun;if(c.fuel!==undefined)SAVED.fuel[id]=c.fuel;if(c.hp!==undefined)SAVED.hp[id]=c.hp}
 localStorage.setItem('cityUp2',JSON.stringify(SAVED.up));localStorage.setItem('cityFuel2',JSON.stringify(SAVED.fuel));localStorage.setItem('cityHp2',JSON.stringify(SAVED.hp))}catch(e){}}
+const CAR_OWNER_TOKEN=(()=>{try{const p=new URLSearchParams(location.search).get('carOwner');if(p){localStorage.setItem('cityCarOwnerToken',p);history.replaceState(null,'',location.pathname+location.hash)}return localStorage.getItem('cityCarOwnerToken')||''}catch(e){return ''}})();
 const NETKEY=(Math.random().toString(36).slice(2,12)+Date.now().toString(36)+Math.random().toString(36).slice(2,8)).replace(/[^a-z0-9]/g,'');
 const scene=new THREE.Scene();
 const gc=document.createElement('canvas');gc.width=4;gc.height=256;
@@ -191,7 +192,7 @@ function pollGamepad(dt){
 addEventListener('gamepadconnected',()=>{gpActive=true;document.body.classList.add('gamepad');toast('🎮 تم توصيل يد التحكم',2.5);setTimeout(()=>{const h=document.getElementById('hint');if(h)h.style.display='none'},6500)});
 addEventListener('gamepaddisconnected',()=>{gpActive=false;document.body.classList.remove('gamepad');toast('تم فصل يد التحكم',2)});
 
-addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyE')toggle();if(e.code=='KeyF')talk();if(e.code=='KeyO')toggleHood();if(e.code=='KeyL')toggleLamps();if(car){if(e.code=='ArrowUp'){e.preventDefault();shift(1)}if(e.code=='ArrowDown'){e.preventDefault();shift(-1)}if(e.code=='KeyM')setMode();if(e.code=='KeyC')setSport();if(e.code=='KeyH')horn();if(e.code=='KeyR'&&!e.repeat)towAction()}});addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='KeyH')hornStop()});
+addEventListener('keydown',e=>{keys[e.code]=1;if(e.code=='KeyE')toggle();if(e.code=='KeyF')talk();if(e.code=='KeyO')toggleHood();if(car){if(e.code=='ArrowUp'){e.preventDefault();shift(1)}if(e.code=='ArrowDown'){e.preventDefault();shift(-1)}if(e.code=='KeyM')setMode();if(e.code=='KeyC')setSport();if(e.code=='KeyH')horn();if(e.code=='KeyR'&&!e.repeat)towAction()}});addEventListener('keyup',e=>{keys[e.code]=0;if(e.code=='KeyH')hornStop()});
 const cv=ren.domElement;
 cv.addEventListener('pointerdown',e=>{did=e.pointerId;lx=e.clientX;ly=e.clientY;cv.setPointerCapture(did)});
 cv.addEventListener('pointermove',e=>{if(e.pointerId==did){camYaw-=(e.clientX-lx)*.005;camPitch=Math.max(.05,Math.min(1.1,camPitch+(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY}});
@@ -784,14 +785,12 @@ function nearestTowTarget(c){let best=null,bd=Infinity;for(const q of cars){if(q
 function towAction(){const c=car;if(!c||!c.flatbed||!c.towPlatform||c.towBusy)return;if(Math.abs(c.s)>1.5){toast('أوقف السطحة قبل تحميل السيارة أو إنزالها',2);return}if(c.towedCar){const q=c.towedCar;c.towBusy=1;c.towUnloading=q;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.22;return}
 const q=nearestTowTarget(c);if(!q){toast('ارجع بالسطحة حتى تصبح السيارة خلف المنصة',2);return}c.towBusy=1;c.towLoading=q;c.towedCar=q;q.towedBy=c.cid;q.s=0;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.22}
 const TOWB=document.getElementById('tow');TOWB.addEventListener('pointerdown',e=>{e.preventDefault();towAction()});
-function addCarLights(c){c.lamps=[];for(const x of[-.62,.62]){const target=new THREE.Object3D();target.position.set(x,.45,26);c.add(target);const l=new THREE.SpotLight(0xfff1c7,0,38,.42,.72,1.2);l.position.set(x,.92,2.35);l.target=target;l.castShadow=false;c.add(l);c.lamps.push(l)}c.lampOn=0}
+
 function addExhaustKit(c){const metal=new THREE.MeshStandardMaterial({color:0x747b83,metalness:.92,roughness:.28}),flameMat=new THREE.MeshBasicMaterial({color:0xff8a22,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});c.exhaustFlames=[];c.exhaustPoints=[];const pts=c.tk?[[.72,.48,-5.02]]:[[-.58,.43,-2.38],[.58,.43,-2.38]];for(const [x,y,z] of pts){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.3,12),metal);pipe.rotation.x=Math.PI/2;pipe.position.set(x,y,z);c.add(pipe);const lip=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,14),metal);lip.position.set(x,y,z-.16);c.add(lip);const f=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,8),flameMat.clone());f.rotation.x=-Math.PI/2;f.position.set(x,y,z-.36);f.visible=false;c.add(f);c.exhaustFlames.push(f);c.exhaustPoints.push([x,y,z-.18])}}
-function setCarLamps(c,on){if(!c)return;c.lampOn=on?1:0;for(const l of c.lamps||[]){l.visible=!!on;l.intensity=on?2.6:0}}
-function toggleLamps(){if(!car||car.ap)return;setCarLamps(car,!car.lampOn);if(LAMPB)LAMPB.textContent=car.lampOn?'💡 إطفاء الأنوار':'💡 تشغيل الأنوار'}
-const LAMPB=document.createElement('button');LAMPB.id='cityLampToggle';LAMPB.type='button';LAMPB.textContent='💡 تشغيل الأنوار';LAMPB.style.cssText='display:none;position:fixed;right:16px;bottom:190px;z-index:60;padding:11px 14px;border:1px solid #d7b65c;border-radius:12px;background:#17212c;color:#fff;font:700 14px system-ui;box-shadow:0 3px 12px #0008;touch-action:manipulation';document.body.appendChild(LAMPB);LAMPB.addEventListener('pointerdown',e=>{e.preventDefault();toggleLamps()});
+
 
 function sendPres(t){if(!ROOM||!ME||t-lastPS<.15)return;lastPS=t;const c=car,o=c||P,cid=c&&c.cid&&!c.nogo?c.cid:null;
-const d={n:ME,st:window.PSTYLE||'thobe',x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),h:+(c?c.h:P.rotation.y).toFixed(2),c:cid,s:+(c?c.s:Math.hypot(P.vx||0,P.vz||0)).toFixed(1),en:!!(c&&c.ign),rpm:c?Math.round(c.rpm||900):0,th:c?Math.max(0,Math.min(1,thNow||0)):0};
+const d={n:ME,st:window.PSTYLE||'thobe',x:+o.position.x.toFixed(2),z:+o.position.z.toFixed(2),h:+(c?c.h:P.rotation.y).toFixed(2),c:cid,s:+(c?c.s:Math.hypot(P.vx||0,P.vz||0)).toFixed(1),en:!!(c&&c.ign),rpm:c?Math.round(c.rpm||900):0,th:c?Math.max(0,Math.min(1,thNow||0)):0,ownerKey:CAR_OWNER_TOKEN};
 if(c&&c.towedCar){const q=c.towedCar;d.tw={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+(q.h||0).toFixed(2)}}
 if(lastTowDrop)d.tu=lastTowDrop;
 if(prevCar&&prevCar!==cid){const pc=CARMAP.get(prevCar);if(pc)d.pk={c:prevCar,x:+pc.position.x.toFixed(2),z:+pc.position.z.toFixed(2),h:+(pc.h||0).toFixed(2)}}
@@ -1175,7 +1174,7 @@ if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);
 if(c.fuel<=0){c.fuel=0;c.ign=0;stopEngineSound(c);toast('⛽ خلص البنزين!',4);return 0}
 const t=c.tun||UP0,sp=Math.abs(c.s),load=Math.max(0,th),target=88+(c.tk?4:0)+load*24;c.tempC=(c.tempC||20)+(target-(c.tempC||20))*Math.min(1,dt/(target>(c.tempC||20)?38:24));
 const rate=(.004+.09*load*(.5+.5*Math.min(1,sp/40)))*(1+.08*t.eng+.1*t.trb);c.fuel=Math.max(0,c.fuel-rate*dt);return 1}
-function toggleIgn(){const c=car;if(!c||c.ap)return;if(c.ign){c.ign=0;E.hold=1;E.rpm=0;stopEngineSound(c);toast('⏻ تم إيقاف المحرك',1.5);return}
+function toggleIgn(){const c=car;if(!c||c.ap)return;if(!CAR_OWNER_TOKEN){toast('تشغيل السيارات متاح من جهاز المالك فقط',2.5);return}if(c.ign){c.ign=0;E.hold=1;E.rpm=0;stopEngineSound(c);toast('⏻ تم إيقاف المحرك',1.5);return}
 if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);if(c.fuel<=0){toast('⛽ ما يشتغل: البنزين خلص',2.5);return}
 if(c.hp<=0||c.wreck){toast('💥 السيارة تحطمت! أصلحها في الورشة',2.5);return}
 if(c.igBusy){cancelEngineStart(c);toast('⏹️ تم إلغاء محاولة التشغيل',1.5);return}
@@ -1194,13 +1193,13 @@ feb.addEventListener('pointerdown',e=>{e.preventDefault();const c=car;if(!c)retu
 igb.addEventListener('pointerdown',e=>{e.preventDefault();toggleIgn()});
 let svT=0;
 function fuelUpd(dt){svT+=dt;if(svT>6){svT=0;saveUp()}
-if(!car){fpb.style.display=feb.style.display=igb.style.display=TOWB.style.display=LAMPB.style.display='none';if(revBtn)revBtn.style.display='none';return}
+if(!car){fpb.style.display=feb.style.display=igb.style.display=TOWB.style.display='none';if(revBtn)revBtn.style.display='none';return}
 const c=car;if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);const cap=fuelCap(c);
 fbI.style.width=Math.max(0,c.fuel/cap*100)+'%';fuelT.textContent='⛽ '+c.fuel.toFixed(0)+'/'+cap+' L'+(c.fuel<cap*.15?' ⚠':'');hpI.style.width=(c.hp===undefined?100:c.hp)+'%';
 const near=FUELP&&Math.hypot(c.position.x-FUELP.x,c.position.z-FUELP.z)<3.4&&Math.abs(c.s)<4,open=FPL.style.display==='flex';
 fpb.textContent='⛽ تعبئة البنزين';fpb.style.display=near&&!open?'block':'none';FUELP.ring.material.opacity=.5+.3*Math.sin(T*3);if(open){if(!near)FPL.style.display='none';else c.s=0}
 feb.textContent='🚚 بنزين طوارئ · $150';feb.style.display=(c.fuel<=0&&Math.abs(c.s)<2&&!c.ap)?'block':'none';
-igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف المحرك':'🔑 تشغيل المحرك';igb.className=c.ign?'on':'';LAMPB.style.display=c.ap?'none':'block';LAMPB.textContent=c.lampOn?'💡 إطفاء الأنوار':'💡 تشغيل الأنوار';if(revBtn)revBtn.style.display=c.tk?'none':'block';TOWB.style.display=c.flatbed?'block':'none';TOWB.disabled=!!c.towBusy;if(c.flatbed)TOWB.textContent=c.towBusy?'⏳ جارٍ تحريك المنصة…':c.towedCar?'⬇ إنزال السيارة':'⬆ تحميل سيارة'}
+igb.style.display=c.ap?'none':'block';igb.textContent=c.ign?'⏻ إيقاف المحرك':'🔑 تشغيل المحرك';igb.className=c.ign?'on':'';if(revBtn)revBtn.style.display=c.tk?'none':'block';TOWB.style.display=c.flatbed?'block':'none';TOWB.disabled=!!c.towBusy;if(c.flatbed)TOWB.textContent=c.towBusy?'⏳ جارٍ تحريك المنصة…':c.towedCar?'⬇ إنزال السيارة':'⬆ تحميل سيارة'}
 // ---------- enter / exit animation
 // ---------- settings
 const SP2=document.getElementById('setp'),stg=document.getElementById('stg'),fpsEl=document.getElementById('fpsn'),mobileGPU=/Android|iPhone|iPad/i.test(navigator.userAgent),QP=[null,{pr:.65,sh:0,fog:165,npc:12},{pr:.8,sh:0,fog:195,npc:18},{pr:.95,sh:mobileGPU?512:1024,fog:225,npc:26},{pr:1.1,sh:mobileGPU?768:2048,fog:265,npc:34}];
