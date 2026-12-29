@@ -74,8 +74,7 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  else if(c){const k=cars.get(c);if(k){k.x=num(d.x);k.z=num(d.z);k.h=num(d.h)}}
  if(d.n!==undefined)peer.n=String(d.n||'Player').replace(/[<>&"]/g,'').slice(0,14);
  if(d.st!==undefined)peer.st=String(d.st||'thobe').replace(/[^a-z]/g,'').slice(0,10);
- const ownerOk=!!process.env.CITY_CAR_OWNER_KEY&&typeof d.ownerKey==='string'&&d.ownerKey===process.env.CITY_CAR_OWNER_KEY;
- const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,en:ownerOk&&d.en===true,rpm:Math.max(0,Math.min(8000,num(d.rpm))),th:Math.max(0,Math.min(1,num(d.th)))};
+ const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,en:d.en===true,rpm:Math.max(0,Math.min(8000,num(d.rpm))),th:Math.max(0,Math.min(1,num(d.th)))};
  if(!peer.p||JSON.stringify(peer.p)!==JSON.stringify(np)){peer.p=np;dirty=true}}   // an identical presence changes nothing
 
 // A reconnecting client (same page, new socket) presents the same token: its old session is replaced and its car ownership is handed over.
