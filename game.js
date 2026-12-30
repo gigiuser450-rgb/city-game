@@ -162,7 +162,9 @@ function trafficUpd(dt){for(const t of traffic){const axis=t.route===0?"z":"x",v
 for(const b of boxes){if(nx>b.x0-1.55&&nx<b.x1+1.55&&nz>b.z0-2.8&&nz<b.z1+2.8){blocked=true;break}}
 for(const o of cars){if(o===car||o.towedBy||o===t)continue;const d=Math.hypot(nx-o.position.x,nz-o.position.z);if(d<5.5){blocked=true;break}}
 for(const o of traffic){if(o===t)continue;if(Math.hypot(nx-o.position.x,nz-o.position.z)<6){blocked=true;break}}
+if(P&&Math.hypot(nx-P.position.x,nz-P.position.z)<4.2)blocked=true;
 if(car&&Math.hypot(nx-car.position.x,nz-car.position.z)<7)blocked=true;
+if(!blocked)for(const n of npcs){if(Math.hypot(nx-n.position.x,nz-n.position.z)<3.2){blocked=true;break}}
 if(blocked){t.wait=Math.max(t.wait,.35);t.s=0}else if(!t.wait){t.position.x=nx;t.position.z=nz;t.s=t.speed*dir;t.h=axis==="z"?(dir>0?0:PI):(dir>0?PI/2:-PI/2)}
 t.position.y=H(t.position.x,t.position.z);t.rotation.y=t.h;for(const w of t.children){if(w.isMesh&&w.geometry&&w.geometry.type==="CylinderGeometry"){} }}}
 
@@ -788,7 +790,7 @@ if(c.towedCar&&c.towProgress!==undefined){const q=c.towedCar,p=Math.min(1,c.towP
 const bedPos=c.towPlatform.localToWorld(new THREE.Vector3(0,.78,-2.35)),to=c.towUnloading?toWorld(c,0,-5.7):[bedPos.x,bedPos.z],fy=c.towUnloading?H(to[0],to[1]):bedPos.y;
 q.position.set(c.towStart.x+(to[0]-c.towStart.x)*u,c.towStart.y+(fy-c.towStart.y)*u,c.towStart.z+(to[1]-c.towStart.z)*u);q.h=c.h;q.rotation.y=c.h;q.s=0;
 if(p>=1){if(c.towUnloading){q.towedBy=null;q.position.set(to[0],H(to[0],to[1]),to[1]);q.rotation.set(0,c.h,0,"YXZ");lastTowDrop={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+c.h.toFixed(2)};c.towedCar=null;toast('🚘 تم إنزال السيارة من السطحة',2)}else toast('🚘 تم تحميل السيارة على السطحة',2);c.towLoading=null;c.towUnloading=null;c.towProgress=undefined;c.towTarget=0;c.towBusy=0}}
-else if(c.towedCar){const q=c.towedCar,p=c.towPlatform.localToWorld(new THREE.Vector3(0,.78,-2.35));q.position.copy(p);q.h=c.h;q.rotation.set(-c.towPlatform.rotation.x,c.h,0,"YXZ");q.s=0}}}
+else if(c.towedCar){c.updateMatrixWorld(true);const q=c.towedCar,p=c.towPlatform.localToWorld(new THREE.Vector3(0,.78,-2.35));q.position.copy(p);q.h=c.h;q.rotation.set(-c.towPlatform.rotation.x,c.h,0,"YXZ");q.s=0}}}
 function towDropNow(c){c.towBusy=0;c.towTarget=0;c.towProgress=undefined;c.towLoading=null;c.towUnloading=null;const q=c.towedCar;if(!q)return;c.towedCar=null;q.towedBy=null;const p=toWorld(c,0,-5.7);q.position.set(p[0],H(p[0],p[1]),p[1]);q.h=c.h;q.rotation.y=c.h;q.s=0;lastTowDrop={c:q.cid,x:+p[0].toFixed(2),z:+p[1].toFixed(2),h:+c.h.toFixed(2)}}
 function nearestTowTarget(c){let best=null,bd=Infinity;for(const q of cars){if(q===c||q.nogo||q.ai||q.own||q.towedBy||q.ap||Math.abs(q.s||0)>2)continue;const p=toLocal(c,q.position.x,q.position.z),d=Math.hypot(p[0],p[1]+5.7);if(Math.abs(p[0])<1.8&&p[1]<-4.2&&p[1]>-8.5&&d<bd){bd=d;best=q}}return best}
 function towAction(){const c=car;if(!c||!c.flatbed||!c.towPlatform||c.towBusy)return;if(Math.abs(c.s)>1.5){toast('أوقف السطحة قبل تحميل السيارة أو إنزالها',2);return}if(c.towedCar){const q=c.towedCar;c.towBusy=1;c.towUnloading=q;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.22;return}
