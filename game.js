@@ -39,13 +39,13 @@ function xPose(c,t){const sp=dspec(c),B=[sp.xs+.8,sp.zh-sp.len+.25],D=[sp.xs+.3,
  else if(t<1.2){const k=ez((t-.9)/.3);o.lx=B[0];o.lz=B[1];o.face=FACE_DOOR;o.arm=1-.4*k;o.door=0}
  else{o.lx=B[0];o.lz=B[1];o.face=FACE_DOOR;o.arm=.6*(1-ez((t-1.2)/.15));o.door=0;o.done=t>=1.35}
  return o}
-function applyPose(g,c,o){const w=toWorld(c,o.lx,o.lz);g.visible=o.vis;g.position.set(w[0],H(w[0],w[1])+o.y,w[1]);g.rotation.y=c.h+o.face;g.scale.setScalar(o.sc);
+function applyPose(g,c,o){const w=toWorld(c,o.lx,o.lz);g.visible=o.vis;g.position.set(w[0],H(w[0],w[1])+o.y,w[1]);g.rotation.y=c.h+o.face;g.scale.set(o.sc,o.sc*(g===P?(P.userData.avatarHeight||1):1),o.sc);
  walk2(g,o.walk,T*3);if(o.arm>0){g.arms[1].rotation.x=-1.45*o.arm;g.arms[0].rotation.x=-.3*o.arm}}
 const EA={t:0,mode:0};
 function enterAnim(c){EA.mode=1;EA.t=0;EA.car=c;EA.S=toLocal(c,P.position.x,P.position.z);P.visible=true;c.hv=(c.hv||0)-.5}
 function exitAnim(c){EA.mode=2;EA.t=0;EA.car=c}
 function animUpd(dt){doorUpd(dt);if(!EA.mode)return;EA.t+=dt*ANIMK;const c=EA.car,o=EA.mode===1?ePose(c,EA.S,EA.t):xPose(c,EA.t);applyPose(P,c,o);setDoor(c,o.door);
- if((o.done&&(!c.door||c.door.ang<.08))||EA.t>3.5){const m=EA.mode;EA.mode=0;P.scale.setScalar(.65);P.visible=m===2;if(m===2){const w=toWorld(c,o.lx,o.lz);P.position.set(w[0],H(w[0],w[1]),w[1])}}}
+ if((o.done&&(!c.door||c.door.ang<.08))||EA.t>3.5){const m=EA.mode;EA.mode=0;P.scale.set(.65,.65*(P.userData.avatarHeight||1),.65);P.visible=m===2;if(m===2){const w=toWorld(c,o.lx,o.lz);P.position.set(w[0],H(w[0],w[1]),w[1])}}}
 
 // v25: per-page session key, lets a reconnecting socket take over its previous session on the server
 // v25b: saved car data (upgrades / fuel / health) is keyed by stable car id in cityUp2 / cityFuel2 / cityHp2.
@@ -839,7 +839,7 @@ function netRebuild(){PEERS=[];for(const[id,p]of NETP)PEERS.push({peer:id,isMe:f
 function netApplyFull(m){MYID=m.you;NETP.clear();for(const e of m.peers)NETP.set(e.id,Object.assign({},e.p));NETC.clear();for(const c of m.cars||[])NETC.set(c.c,c);netRebuild();if(m.b)brkSync(m.b)}
 function netApplyDelta(m){for(const[id,d]of m.p||[]){const cur=NETP.get(id);if(cur)Object.assign(cur,d);else NETP.set(id,Object.assign({},d))}for(const id of m.r||[])NETP.delete(id);for(const c of m.c||[])NETC.set(c.c,c);netRebuild()}
 function onDeny(id,o){const c=CARMAP.get(id);if(!c)return;if(o)c.own=o;c.denyT=T;c.sv=undefined;if(car!==c)return;
-const r=[Math.cos(c.h),-Math.sin(c.h)];P.position.set(c.position.x+r[0]*3,0,c.position.z+r[1]*3);P.visible=true;EA.mode=0;P.scale.setScalar(.65);   // a denial usually arrives in the middle of the enter animation, which shrinks the player: restore the normal size
+const r=[Math.cos(c.h),-Math.sin(c.h)];P.position.set(c.position.x+r[0]*3,0,c.position.z+r[1]*3);P.visible=true;EA.mode=0;P.scale.set(.65,.65*(P.userData.avatarHeight||1),.65);   // a denial usually arrives in the middle of the enter animation, which shrinks the player: restore the normal size
 car=null;riding=null;document.body.classList.remove('riding');dash.style.display=gb.style.display='none';engOff();setIn(0)}
 const REMOTE_ENG=new Map();
 function remoteEngine(id,q,x,z){if(!AC){try{initAudio()}catch(e){return}}if(!AC||!mg)return;let r=REMOTE_ENG.get(id);
@@ -874,7 +874,7 @@ else{if(ea&&ea.m===2){const o=xPose(ea.car,ea.t);applyPose(e.g,ea.car,o);setDoor
 for(const[id,e]of RP)if(!seen.has(id)){remoteEngineStop(id);if(e.tw){const q=CARMAP.get(e.tw);if(q)q.towedBy=null}scene.remove(e.g);RP.delete(id)}
 plEl.style.display=names.length?'block':'none';plEl.textContent='👥 '+names.join('، ');tagsUpd();VOICE.tick(dt)}
 try{nmi.value=localStorage.getItem('pname')||'';nmi.maxLength=20}catch(e){}
-function goName(){const v=(nmi.value||'').trim().slice(0,20)||'لاعب';ME=v;try{localStorage.setItem('pname',v)}catch(e){}const cfg=window.AVATAR_CFG||{};['avheight','avskin','avclothes','avhair','avhairstyle'].forEach((id,i)=>{const el=document.getElementById(id);if(el)cfg[['height','skin','clothes','hair','hairStyle'][i]]=i===0?+el.value:el.value});cfg.height=Math.max(.85,Math.min(1.15,+cfg.height||1));window.AVATAR_CFG=cfg;try{localStorage.setItem('avatarCfg',JSON.stringify(cfg))}catch(e){}nmEl.style.display='none';try{localStorage.setItem('pstyle',window.PSTYLE)}catch(e){}restyle(P,window.PSTYLE,cfg);if(P.tg)P.remove(P.tg);P.tg=nameTag(v);P.tg.position.y=3.05;P.add(P.tg);startRoom();if(AC&&AC.resume)AC.resume()}
+function goName(){const v=(nmi.value||'').trim().slice(0,20)||'لاعب';ME=v;try{localStorage.setItem('pname',v)}catch(e){}const cfg=window.AVATAR_CFG||{};['avheight','avskin','avclothes','avhair','avhairstyle'].forEach((id,i)=>{const el=document.getElementById(id);if(el)cfg[['height','skin','clothes','hair','hairStyle'][i]]=i===0?+el.value:el.value});cfg.height=Math.max(.85,Math.min(1.15,+cfg.height||1));window.AVATAR_CFG=cfg;try{localStorage.setItem('avatarCfg',JSON.stringify(cfg))}catch(e){}nmEl.style.display='none';try{localStorage.setItem('pstyle',window.PSTYLE)}catch(e){}restyle(P,window.PSTYLE,cfg);P.userData.avatarHeight=cfg.height;P.scale.set(.65,.65*cfg.height,.65);if(P.tg)P.remove(P.tg);P.tg=nameTag(v);P.tg.position.y=3.05;P.add(P.tg);startRoom();if(AC&&AC.resume)AC.resume()}
 document.getElementById('nmg').addEventListener('click',goName);nmi.addEventListener('keydown',e=>{if(e.key==='Enter')goName()});
 {const cr=M(0xe9dcc0,{roughness:.8}),gd=M(0xc9a23a,{metalness:.8,roughness:.3}),x0=-68,z0=-34;
 const hall=new THREE.Mesh(new THREE.BoxGeometry(20,9,20),cr);hall.position.set(x0,4.5,z0);hall.castShadow=hall.receiveShadow=true;scene.add(hall);boxes.push({x0:x0-10,x1:x0+10,z0:z0-10,z1:z0+10});
