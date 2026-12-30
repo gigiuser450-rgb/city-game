@@ -1166,7 +1166,7 @@ const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(cx,cy,dx,P1[1]-P0[
 const geo=new THREE.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:3,curveSegments:14});geo.translate(0,0,-.75);geo.rotateY(-PI/2);
 g.paintM=pm;g.paintM0=pm.color.clone();const hm=new THREE.Mesh(geo,pm);hm.castShadow=true;const hp=new THREE.Group();hp.position.set(0,P0[1],P0[0]);hp.add(hm);g.add(hp);
 const eg=mkEngine(kind?1.75:1.55,kind?1.1:1.12);eg.visible=false;g.add(eg);g.hood={p:hp,eng:eg,open:0,tgt:0,fz:3.4}}catch(e){}}
-function hoodSync(c){const u=c.tun||UP0,e=c.hood.eng;e.vm.color.setHex([0x555a63,0xc23b22,0x3a7bd5,0xe8b020][u.eng||0]);e.vm.emissive.setHex((u.eng||0)>=3?0x553300:0);e.tb.visible=(u.trb||0)>0;e.sc.visible=(u.flt||0)>0;e.std.visible=!(u.flt>0);e.fc.color.setHex(u.flt>1?0xc23b22:0x3a7bd5)}
+function hoodSync(c){const u=c.tun||UP0,e=c.hood.eng;e.vm.color.setHex([0x555a63,0xc23b22,0x3a7bd5,0xe8b020,0x9b59b6][Math.min(4,u.eng||0)]);e.vm.emissive.setHex((u.eng||0)>=3?0x553300:0);e.tb.visible=(u.trb||0)>0;e.sc.visible=(u.flt||0)>0;e.std.visible=!(u.flt>0);e.fc.color.setHex(u.flt>1?0xc23b22:0x3a7bd5)}
 const HD=document.getElementById('hd');
 const EI=document.getElementById('ei');let engineView=null;
 function hoodTarget(){if(car)return null;let b=null,bd=3.2;for(const c of cars){if(!c.hood||c.visible===false)continue;const fx=c.position.x+Math.sin(c.h)*c.hood.fz,fz=c.position.z+Math.cos(c.h)*c.hood.fz,d=Math.hypot(P.position.x-fx,P.position.z-fz);if(d<bd){bd=d;b=c}}return b}
