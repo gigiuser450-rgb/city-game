@@ -156,6 +156,16 @@ for(const sx of[-1,1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.5,.2,.1),M(
 const t=new THREE.Mesh(new THREE.BoxGeometry(.5,.2,.1),M(0xff2020,{emissive:0xff0000}));t.position.set(sx*.7,.9,-2.3);g.add(t)}
 return g}
 const cars=[[0xc81e1e,12,-30],[0xf2f2f2,-12,45],[0x1e5ac8,40,6],[0xe8b020,-45,-6],[0x222222,-8,-80]].map(([c,x,z],i)=>{const g=mkCar(c);g.position.set(x,0,z);g.h=i%2?PI/2:0;g.s=0;g.rotation.order='YXZ';g.pt=g.rl=0;g.rotation.y=g.h;scene.add(g);regCar(g,'c'+i);return g});
+// Ambient traffic: persistent local vehicles that follow the two main streets, yield to obstacles and avoid the player.
+const traffic=[];for(let i=0;i<4;i++){const g=mkCar([0x3b6ca8,0xc9c9c9,0x8d3434,0x3f474b][i]);g.position.set(i<2?0:(i===2?-105:105),0,i<2?(i===0?-155:155):0);g.h=i<2?(i===0?0:PI):(i===2?PI/2:-PI/2);g.rotation.order="YXZ";g.rotation.y=g.h;g.s=0;g.aiTraffic=1;g.route=i<2?0:1;g.dir=1;g.speed=7.5+(i%2)*1.5;g.wait=0;g.lastX=g.position.x;g.lastZ=g.position.z;scene.add(g);traffic.push(g)}
+function trafficUpd(dt){for(const t of traffic){const axis=t.route===0?"z":"x",v=(axis==="z"?t.position.z:t.position.x),limit=155;if(t.wait>0)t.wait=Math.max(0,t.wait-dt);let target=t.dir*limit;if(Math.abs(v-target)<5){t.dir*=-1;target=t.dir*limit}const dir=Math.sign(target-v)||t.dir;const nx=t.position.x+(axis==="x"?dir*t.speed*dt:0),nz=t.position.z+(axis==="z"?dir*t.speed*dt:0);let blocked=false;
+for(const b of boxes){if(nx>b.x0-1.55&&nx<b.x1+1.55&&nz>b.z0-2.8&&nz<b.z1+2.8){blocked=true;break}}
+for(const o of cars){if(o===car||o.towedBy||o===t)continue;const d=Math.hypot(nx-o.position.x,nz-o.position.z);if(d<5.5){blocked=true;break}}
+for(const o of traffic){if(o===t)continue;if(Math.hypot(nx-o.position.x,nz-o.position.z)<6){blocked=true;break}}
+if(car&&Math.hypot(nx-car.position.x,nz-car.position.z)<7)blocked=true;
+if(blocked){t.wait=Math.max(t.wait,.35);t.s=0}else if(!t.wait){t.position.x=nx;t.position.z=nz;t.s=t.speed*dir;t.h=axis==="z"?(dir>0?0:PI):(dir>0?PI/2:-PI/2)}
+t.position.y=H(t.position.x,t.position.z);t.rotation.y=t.h;for(const w of t.children){if(w.isMesh&&w.geometry&&w.geometry.type==="CylinderGeometry"){} }}}
+
 // input
 const keys={};let car=null,camYaw=0,camPitch=.35,did=null,lx,ly;const joy={x:0,y:0};
 let gpActive=false,gpPrev=[],gpLookX=0,gpLookY=0,gpLast=0;
@@ -775,10 +785,10 @@ let prevCar=null;
 let lastTowDrop=null;
 function towFrame(dt){for(const c of cars){if(!c.towPlatform)continue;c.towPlatform.rotation.x+=(c.towTarget-c.towPlatform.rotation.x)*Math.min(1,dt*4);
 if(c.towedCar&&c.towProgress!==undefined){const q=c.towedCar,p=Math.min(1,c.towProgress+dt/1.1),u=p*p*(3-2*p);c.towProgress=p;
-const to=c.towUnloading?toWorld(c,0,-5.7):toWorld(c,0,-2.55),fy=c.towUnloading?H(to[0],to[1]):c.position.y+1.3;
+const bedPos=c.towPlatform.localToWorld(new THREE.Vector3(0,.78,-2.35)),to=c.towUnloading?toWorld(c,0,-5.7):[bedPos.x,bedPos.z],fy=c.towUnloading?H(to[0],to[1]):bedPos.y;
 q.position.set(c.towStart.x+(to[0]-c.towStart.x)*u,c.towStart.y+(fy-c.towStart.y)*u,c.towStart.z+(to[1]-c.towStart.z)*u);q.h=c.h;q.rotation.y=c.h;q.s=0;
-if(p>=1){if(c.towUnloading){q.towedBy=null;q.position.set(to[0],H(to[0],to[1]),to[1]);lastTowDrop={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+c.h.toFixed(2)};c.towedCar=null;toast('🚘 تم إنزال السيارة من السطحة',2)}else toast('🚘 تم تحميل السيارة على السطحة',2);c.towLoading=null;c.towUnloading=null;c.towProgress=undefined;c.towTarget=0;c.towBusy=0}}
-else if(c.towedCar){const q=c.towedCar,p=toWorld(c,0,-2.55);q.position.set(p[0],c.position.y+1.3,p[1]);q.h=c.h;q.rotation.y=c.h;q.s=0}}}
+if(p>=1){if(c.towUnloading){q.towedBy=null;q.position.set(to[0],H(to[0],to[1]),to[1]);q.rotation.set(0,c.h,0,"YXZ");lastTowDrop={c:q.cid,x:+q.position.x.toFixed(2),z:+q.position.z.toFixed(2),h:+c.h.toFixed(2)};c.towedCar=null;toast('🚘 تم إنزال السيارة من السطحة',2)}else toast('🚘 تم تحميل السيارة على السطحة',2);c.towLoading=null;c.towUnloading=null;c.towProgress=undefined;c.towTarget=0;c.towBusy=0}}
+else if(c.towedCar){const q=c.towedCar,p=c.towPlatform.localToWorld(new THREE.Vector3(0,.78,-2.35));q.position.copy(p);q.h=c.h;q.rotation.set(-c.towPlatform.rotation.x,c.h,0,"YXZ");q.s=0}}}
 function towDropNow(c){c.towBusy=0;c.towTarget=0;c.towProgress=undefined;c.towLoading=null;c.towUnloading=null;const q=c.towedCar;if(!q)return;c.towedCar=null;q.towedBy=null;const p=toWorld(c,0,-5.7);q.position.set(p[0],H(p[0],p[1]),p[1]);q.h=c.h;q.rotation.y=c.h;q.s=0;lastTowDrop={c:q.cid,x:+p[0].toFixed(2),z:+p[1].toFixed(2),h:+c.h.toFixed(2)}}
 function nearestTowTarget(c){let best=null,bd=Infinity;for(const q of cars){if(q===c||q.nogo||q.ai||q.own||q.towedBy||q.ap||Math.abs(q.s||0)>2)continue;const p=toLocal(c,q.position.x,q.position.z),d=Math.hypot(p[0],p[1]+5.7);if(Math.abs(p[0])<1.8&&p[1]<-4.2&&p[1]>-8.5&&d<bd){bd=d;best=q}}return best}
 function towAction(){const c=car;if(!c||!c.flatbed||!c.towPlatform||c.towBusy)return;if(Math.abs(c.s)>1.5){toast('أوقف السطحة قبل تحميل السيارة أو إنزالها',2);return}if(c.towedCar){const q=c.towedCar;c.towBusy=1;c.towUnloading=q;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.22;return}
@@ -1412,7 +1422,7 @@ const vd=car.vd===undefined?car.h:car.vd;car.position.x+=Math.sin(vd)*car.s*dt;c
 {const d=Math.hypot(car.position.x,car.position.z);if(d>205){car.position.x*=205/d;car.position.z*=205/d;car.s*=.5}}car.position.y=H(car.position.x,car.position.z)+(car.hy||0)+(car.air||0);car.rotation.set(-car.pt,car.h,car.rl);tp=car.position;fx(dt);
 if(did===null){const d=((car.h-camYaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;camYaw+=d*dt*1.6}
 act.style.display='block';act.textContent='🚶 نزول';sp.textContent='';dashUpd()}
-npcUpd(dt);towFrame(dt);for(const c of []){const dx=0,dz=0,d=0;
+npcUpd(dt);trafficUpd(dt);towFrame(dt);for(const c of []){const dx=0,dz=0,d=0;
 if(d<1.5){c.t=[c.position.x+(R()-.5)*50,c.position.z+(R()-.5)*50]}else{c.position.x+=dx/d*1.6*dt;c.position.z+=dz/d*1.6*dt;c.rotation.y=Math.atan2(dx,dz);if(push(c.position,.6))c.t=[c.position.x+(R()-.5)*50,c.position.z+(R()-.5)*50]}
 c.position.y=H(c.position.x,c.position.z);walk(c,true,T+c.ph)}
 const dist=car?CFG.cam:Math.max(3.5,CFG.cam*.48),f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch);
