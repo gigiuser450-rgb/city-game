@@ -10,8 +10,8 @@ const DOORSPEC={c0:{xs:1.02,cx:.81},c1:{xs:1.02,cx:.81},c2:{xs:1.02,cx:.81},c3:{
 let DGL=null,DCH=null;
 function addDoor(c,sp0){const sp=Object.assign({},DDEF,sp0);if(!DGL){DGL=new THREE.MeshStandardMaterial({color:0x16293d,metalness:.3,roughness:.12});DCH=new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:.3,roughness:.35})}
 const pv=new THREE.Group();pv.position.set(sp.xs+.012,0,sp.zh);const pm=c.paintM||new THREE.MeshStandardMaterial({color:0x888888});
-const pan=new THREE.Mesh(new THREE.BoxGeometry(.05,sp.h,sp.len),pm);pan.position.set(.025,sp.y0+sp.h/2,-sp.len/2);pan.castShadow=true;
-const gg=new THREE.Group();gg.position.set(.02,sp.y0+sp.h,-sp.len/2+.02);gg.rotation.z=Math.asin(Math.min(.9,(sp.xs-sp.cx)/.46));const gl=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,sp.len-.22),DGL);gl.position.y=.23;gg.add(gl);
+const doorPaint=pm.clone();doorPaint.transparent=true;doorPaint.opacity=.075;doorPaint.depthWrite=false;doorPaint.roughness=.55;const pan=new THREE.Mesh(new THREE.BoxGeometry(.05,sp.h,sp.len),doorPaint);pan.position.set(.025,sp.y0+sp.h/2,-sp.len/2);pan.castShadow=false;
+const gg=new THREE.Group();gg.position.set(.02,sp.y0+sp.h,-sp.len/2+.02);gg.rotation.z=Math.asin(Math.min(.9,(sp.xs-sp.cx)/.46));const glass=DGL.clone();glass.transparent=true;glass.opacity=.10;glass.depthWrite=false;const gl=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,sp.len-.22),glass);gl.position.y=.23;gg.add(gl);
 const hd=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,.22),DCH);hd.position.set(.065,sp.y0+sp.h-.08,-sp.len+.25);
 pv.add(pan,gg,hd);c.add(pv);c.door={pv,ang:0,tgt:0,sp,stamp:-9}}
 function dspec(c){const sp=Object.assign({},DDEF,c.door?c.door.sp:{});return sp}
@@ -896,7 +896,7 @@ function loadDatsun1200(){
    t.position.set(-7,0,-18);t.h=0;t.s=0;t.rotation.order='YXZ';t.rotation.y=t.h;t.pt=t.rl=0;
    t.wh=[];t.modelWheels=[];t.modelWheelRadius=.36;t.paintM=new THREE.MeshStandardMaterial({color:0xb51e24,metalness:.55,roughness:.32});addHood(t,0);
    model.traverse(o=>{if(o.isGroup&&/^pneu_1_pneus_/.test(o.name))t.modelWheels.push(o)});
-   t.ds=1;t.tk=0;t.hx=0;t.fuel=82;t.hp=100;
+   t.ds=1;t.tk=0;t.hx=0;t.bed=1;t.fuel=82;t.hp=100;
    scene.add(t);regCar(t,'ds1');cars.push(t);applySaved(t);
    if(typeof toast==='function')toast('🚙 تمت إضافة نيسان داتسون 1200',3);
   }catch(e){console.warn('Datsun setup failed',e);if(typeof toast==='function')toast('تعذر تجهيز الداتسون',3)}
@@ -960,6 +960,12 @@ RB.style.display='none';
 function apUpd(dt){const t=riding;if(!t||car!==t||!t.ap)return;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;joy.x=0;joy.y=.25;
 const q=rpath(t.u);t.sp+=(q[3]-t.sp)*Math.min(1,dt*1.5);t.u+=t.sp*dt;const r=rpath(t.u);t.bl=Math.min(1,(t.bl||0)+dt*.8);const k=t.bl<1?Math.min(1,dt*(2+t.bl*6)):1;t.position.x+=(r[0]-t.position.x)*k;t.position.z+=(r[1]-t.position.z)*k;let dh=r[2]-t.h;dh=((dh+PI)%(2*PI)+2*PI)%(2*PI)-PI;t.h+=dh*k;t.vd=t.h;t.s=t.sp}
 function rideUpd(dt){const t=riding;if(t){const S=Math.sin(t.h),C=Math.cos(t.h);P.visible=true;P.position.set(t.position.x-1.7*S,t.position.y+.95,t.position.z-1.7*C);P.rotation.y=t.h;P.vx=P.vz=0;walk2(P,0,T)}RB.style.display='none'}
+// Climb onto the cargo bed of any pickup-style vehicle (including the Datsun).
+const BJ=document.getElementById('bedjump');let bedJumping=null;
+function bedTarget(){if(car||riding||EA.mode)return null;let best=null,bd=5.2;for(const c of cars){if(!(c.bed||(c.tk&&!c.flatbed))||c.visible===false||Math.abs(c.s||0)>1.5)continue;const p=toWorld(c,0,-1.7),d=Math.hypot(P.position.x-p[0],P.position.z-p[1]);if(d<bd){bd=d;best=c}}return best}
+function bedJumpStart(){if(riding){unride();return}if(bedJumping)return;const c=bedTarget();if(!c)return;const p=toWorld(c,0,-1.7);bedJumping={c,t:0,from:P.position.clone(),to:new THREE.Vector3(p[0],c.position.y+1.05,p[1])};P.vx=P.vz=0}
+BJ.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();bedJumpStart()});
+function bedJumpUpd(dt){if(bedJumping){const j=bedJumping;j.t=Math.min(1,j.t+dt/.34);const k=j.t*j.t*(3-2*j.t);P.position.lerpVectors(j.from,j.to,k);P.position.y+=Math.sin(j.t*Math.PI)*.72;if(j.t>=1){riding=j.c;bedJumping=null;document.body.classList.add('riding')}}if(riding)rideUpd(dt);const t=riding?null:bedTarget();BJ.style.display=(riding||t||bedJumping)?'block':'none';BJ.textContent=riding?'⬇ انزل من الحوض':'⬆ اقفز للحوض'}
 // v19: coins, race, football
 const GS={coins:0,total:0,goals:0,best:0},TS={t:0,txt:'',shown:1},scEl=document.getElementById('sc'),rtEl=document.getElementById('rt');
 try{GS.best=+localStorage.getItem('best')||0}catch(e){}
@@ -1451,7 +1457,7 @@ function engOff(){
  if(tbg)tbg.gain.setTargetAtTime(0,t,.08);
 }
 
-function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(clock.getDelta(),.05);pollGamepad(dt);if(gpActive&&Math.abs(gpLookX)+Math.abs(gpLookY)>.12){camYaw-=gpLookX*dt*2.2;camPitch=Math.max(.05,Math.min(1.1,camPitch+gpLookY*dt*1.8))}T+=dt;exhaustUpd();apUpd(dt);datsunWheelUpd(dt);
+function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(clock.getDelta(),.05);pollGamepad(dt);if(gpActive&&Math.abs(gpLookX)+Math.abs(gpLookY)>.12){camYaw-=gpLookX*dt*2.2;camPitch=Math.max(.05,Math.min(1.1,camPitch+gpLookY*dt*1.8))}T+=dt;exhaustUpd();apUpd(dt);datsunWheelUpd(dt);animUpd(dt);hoodUpd(dt);
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iy=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.y;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(EA.mode||engineView){ix=0;iy=0}
 let tp;
 if(!car){const f=[Math.sin(camYaw),Math.cos(camYaw)],r=[-f[1],f[0]],mx=f[0]*iy+r[0]*ix,mz=f[1]*iy+r[1]*ix,mv=Math.hypot(mx,mz)>.1,s=keys.ShiftLeft?8:4.2;
@@ -1465,7 +1471,7 @@ const vd=car.vd===undefined?car.h:car.vd;car.position.x+=Math.sin(vd)*car.s*dt;c
 {const d=Math.hypot(car.position.x,car.position.z);if(d>205){car.position.x*=205/d;car.position.z*=205/d;car.s*=.5}}car.position.y=H(car.position.x,car.position.z)+(car.hy||0)+(car.air||0);car.rotation.set(-car.pt,car.h,car.rl);tp=car.position;fx(dt);
 if(did===null){const d=((car.h-camYaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;camYaw+=d*dt*1.6}
 act.style.display='block';act.textContent='🚶 نزول';sp.textContent='';dashUpd()}
-npcUpd(dt);trafficUpd(dt);towFrame(dt);for(const c of []){const dx=0,dz=0,d=0;
+npcUpd(dt);trafficUpd(dt);towFrame(dt);bedJumpUpd(dt);for(const c of []){const dx=0,dz=0,d=0;
 if(d<1.5){c.t=[c.position.x+(R()-.5)*50,c.position.z+(R()-.5)*50]}else{c.position.x+=dx/d*1.6*dt;c.position.z+=dz/d*1.6*dt;c.rotation.y=Math.atan2(dx,dz);if(push(c.position,.6))c.t=[c.position.x+(R()-.5)*50,c.position.z+(R()-.5)*50]}
 c.position.y=H(c.position.x,c.position.z);walk(c,true,T+c.ph)}
 const dist=car?CFG.cam:Math.max(3.5,CFG.cam*.48),f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch);
