@@ -20,7 +20,7 @@
 // The server is the single authority for car ownership and for where parked cars were left.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||3000,DIR=__dirname;
-const FILES={'index.html':'text/html; charset=utf-8','game.js':'text/javascript; charset=utf-8','engine-sound.js':'text/javascript; charset=utf-8','hilux-model.js':'text/javascript; charset=utf-8','character-model.glb':'model/gltf-binary'};
+const FILES={'index.html':'text/html; charset=utf-8','game.js':'text/javascript; charset=utf-8','engine-sound.js':'text/javascript; charset=utf-8','hilux-model.js':'text/javascript; charset=utf-8','character-model.glb':'model/gltf-binary','scene.gltf':'model/gltf+json','scene.bin':'application/octet-stream','CustomMaterial.003_baseColor.png':'image/png','CustomMaterial.003_metallicRoughness.png':'image/png','CustomMaterial.003_normal.png':'image/png','Plate.Bk.002_baseColor.png':'image/png','Mat.1_3.001_baseColor.png':'image/png','Mat.3_1.002_baseColor.png':'image/png'};
 // index.html / game.js must never be served stale: the client and server share a protocol and are deployed together.
 const NOCACHE={'index.html':1,'game.js':1};
 const server=http.createServer((req,res)=>{let u=(req.url||'/').split('?')[0];try{u=decodeURIComponent(u)}catch(e){}if(u==='/')u='/index.html';const f=u.slice(1);
