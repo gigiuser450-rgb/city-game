@@ -1,0 +1,7 @@
+{
+  "appId": "com.citygame.legends",
+  "appName": "مدينة الأساطير",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "ios": { "contentInset": "automatic", "backgroundColor": "#000000" }
+}
