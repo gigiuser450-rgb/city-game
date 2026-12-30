@@ -514,7 +514,7 @@ if(AC){if(!sqg){const ns=AC.createBufferSource();ns.buffer=nb;ns.loop=true;const
 const t=AC.currentTime;sqg.gain.setTargetAtTime(Math.max(sl>.14&&sp>6?Math.min(.3,sl*.5):0,bsq*.28),t,.05);sqg.f.frequency.setTargetAtTime(900+sp*14,t,.1)}}
 function smkUpd(dt){perf(dt);remUpd(dt);sendPres(T);for(const f of[campUpd,rideUpd,gtaUpd,tuneUpd,hoodUpd,fuelUpd,animUpd,brkUpd,knockUpd,svcUpd,dmgUpd,camPost]){try{f(dt)}catch(e){errShow(e)}}for(const q of SM){if(q.life>0){q.life-=dt*.7;q.position.y+=dt*1.5;q.scale.addScalar(dt*3);q.material.opacity=Math.max(0,q.life)*.5}else q.material.opacity=0}
 for(const m of MK)if(m.life>0){m.life-=dt*.12;m.material.opacity=Math.min(.5,m.life*.6);if(m.life<=0)m.visible=false}
-if(document.body.classList.contains('incar')&&!gpActive){joy.x+=((pad.r-pad.l)-joy.x)*Math.min(1,dt*7);joy.y+=((pad.g-pad.b)-joy.y)*Math.min(1,dt*9)}if(P.capeG){const mv=Math.hypot(P.position.x-(P.lx||0),P.position.z-(P.lz||0))/Math.max(dt,.001);P.lx=P.position.x;P.lz=P.position.z;P.capeG.rotation.x+=(Math.min(.9,.08+mv*.07)-P.capeG.rotation.x)*Math.min(1,dt*8)}}
+if(document.body.classList.contains('incar')&&!gpActive){joy.x+=((pad.r-pad.l)-joy.x)*Math.min(1,dt*7);pad.vg+=(pad.g-pad.vg)*Math.min(1,dt*8);pad.vb+=(pad.b-pad.vb)*Math.min(1,dt*8);joy.y+=(pad.vg-pad.vb-joy.y)*Math.min(1,dt*9);const pg=document.getElementById('pg'),pb=document.getElementById('pb');if(pg)pg.style.setProperty('--press',pad.vg.toFixed(3));if(pb)pb.style.setProperty('--press',pad.vb.toFixed(3))}if(P.capeG){const mv=Math.hypot(P.position.x-(P.lx||0),P.position.z-(P.lz||0))/Math.max(dt,.001);P.lx=P.position.x;P.lz=P.position.z;P.capeG.rotation.x+=(Math.min(.9,.08+mv*.07)-P.capeG.rotation.x)*Math.min(1,dt*8)}}
 const gj=document.getElementById('gj');gj.addEventListener('pointerdown',e=>{e.preventDefault();dbtn=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>gj.addEventListener(ev,()=>dbtn=false));
 function horn(){hornT=1.5;if(!AC||hornN)return;const t=AC.currentTime,g=AC.createGain(),lf=AC.createBiquadFilter(),ws=AC.createWaveShaper(),cv2=new Float32Array(256);for(let i=0;i<256;i++)cv2[i]=Math.tanh((i/128-1)*2.5);ws.curve=cv2;lf.type='lowpass';lf.frequency.value=2600;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.32,t+.03);
 const f=car&&car.tk?[330,415]:[415,520],os=[f[0],f[0]*1.006,f[1],f[1]*.994].map(fr=>{const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=fr;o.connect(ws);o.start(t);return o});ws.connect(lf);lf.connect(g);g.connect(mg);hornN={g,os,t0:t}}
@@ -566,7 +566,7 @@ nf.frequency.setTargetAtTime(500+r*.5,t,.08);ng.gain.setTargetAtTime(.01+th*.05*
 tw.frequency.setTargetAtTime(1800+c.bo*5500,t,.05);tbg.gain.setTargetAtTime(c.bo*.05*(r/7000)*(tk?.4:1),t,.08)}
 // v7: bump-aware ground, pedals, flares, taller hilux
 function G(x,z){let h=H(x,z);if((Math.abs(x)<7&&Math.abs(z)<130)||(Math.abs(z)<7&&Math.abs(x)<130))h+=.11;for(const b of BP){const d=b[2]?x-b[0]:z-b[1],l=b[2]?z:x;if(Math.abs(l)<7.2&&Math.abs(d)<.87)h+=Math.sqrt(4.84-d*d)-2.02}return h}
-const sgl=document.getElementById('sg'),pad={l:0,r:0,g:0,b:0};
+const sgl=document.getElementById('sg'),pad={l:0,r:0,g:0,b:0,vg:0,vb:0};
 function setIn(b){document.body.classList.toggle('incar',!!b);pad.l=pad.r=pad.g=pad.b=0;joy.x=joy.y=0;kn.style.transform=''}
 for(const[id,k]of[['sl','l'],['sr','r'],['pg','g'],['pb','b']]){const e=document.getElementById(id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();pad[k]=1});for(const t of['pointerup','pointercancel','pointerleave'])e.addEventListener(t,()=>{pad[k]=0})}
 function flares(g){const pm=g.children[0].material,bk=M(0x111111);for(const sx of[-1,1])for(const sz of[-1,1]){const t=new THREE.Mesh(new THREE.TorusGeometry(.6,.08,6,16,PI),pm);t.rotation.y=PI/2;t.position.set(sx*1.07,.45,sz*1.45);t.castShadow=true;g.add(t)}
@@ -1125,14 +1125,15 @@ const rf=new THREE.Mesh(new THREE.BoxGeometry(10.4,.4,6.4),M(0x2f4f8a));rf.posit
 const dr=new THREE.Mesh(new THREE.PlaneGeometry(6,3.2),mkMat(0,256,136,(x,w,h)=>{x.fillStyle='#3a4150';x.fillRect(0,0,w,h);x.fillStyle='#8b93a3';for(let i=0;i<10;i++)x.fillRect(0,i*14,w,3)}));dr.position.set(gx,1.6,gz+3.02);scene.add(dr);
 const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.3),mkMat(0,256,48,(x,w,h)=>{x.fillStyle='#e8a23a';x.fillRect(0,0,w,h);x.fillStyle='#2a1a05';x.font='bold 30px system-ui,Tahoma';x.textAlign='center';x.textBaseline='middle';x.fillText('ورشة التطوير',w/2,h/2)}));sg.position.set(gx,3.95,gz+3.04);scene.add(sg);
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,2.8,32),new THREE.MeshBasicMaterial({color:0x3cff7a,transparent:true,opacity:.8,depthWrite:false}));ring.rotation.x=-PI/2;ring.position.set(gx,.16,gz+7.2);scene.add(ring);GARAGE={x:gx,z:gz+7.2,ring}}
+function tuneData(v){const u=Object.assign({},UP0,v&&typeof v==='object'?v:{});u.own=Object.assign({},UP0.own,v&&v.own&&typeof v.own==='object'?v.own:{});for(const k of Object.keys(MX))u[k]=Math.max(0,Math.min(MX[k],Number.isFinite(+u[k])?Math.floor(+u[k]):0));u.exh=[0,1,2].includes(+u.exh)?+u.exh:0;return u}
 function pwr(u){return Math.round((.11*(u.eng||0)+.09*(u.trb||0)+.035*(u.flt||0)+.075*(u.ecu||0)+.045*(u.ic||0)+.065*(u.inj||0))*100)}
-function renderTune(c){const u=c.tun,pips=(n,m)=>'●'.repeat(n)+'○'.repeat(m-n);
+function renderTune(c){c.tun=tuneData(c.tun);const u=c.tun,pips=(n,m)=>'●'.repeat(n)+'○'.repeat(m-n);
 const locked=!!c.flatbed;const row=(t,d,k)=>{const lv=u[k],cost=PR[k][lv],max=lv>=MX[k];return `<div class="tr"><div><b>${t}</b><div class="td">${d}</div><div class="tp">${pips(lv,MX[k])}</div></div><button data-a="${k}" ${locked||max||cash<cost?'disabled':''}>${max?'أقصى':'ترقية $'+cost}</button></div>`};
 const ex=(t,d,v)=>{const on=u.exh===v,own=v===0||u.own[v],cost=PR.exh[v];return `<button class="ex ${on?'on':''}" data-a="exh" data-v="${v}" ${locked||(!on&&!own&&cash<cost)?'disabled':''}>${t}${own?'':' $'+cost}</button>`};
 TN.innerHTML=`<div id="tpn"><div class="th">🔧 ورشة التطوير</div><div class="tc">💵 $${cash} · القوة +${pwr(u)}% · أقصى سرعة ~${Math.round((c.tk?24:(c.hx?42:76))*(1+.055*(u.eng||0)+.035*(u.trb||0)+.025*(u.ecu||0))*3.6)} كم/س · صحة السيارة ${Math.round(c.hp===undefined?100:c.hp)}%</div>`+`<div class="tr"><div><b>الإصلاح</b><div class="td">يصلّح الأضرار ويرجّع اللون</div></div><button data-a="rep" ${Math.ceil((100-(c.hp===undefined?100:c.hp))*3)<=0||cash<Math.ceil((100-(c.hp===undefined?100:c.hp))*3)?'disabled':''}>إصلاح · $${Math.ceil((100-(c.hp===undefined?100:c.hp))*3)}</button></div>`+
 row('المكينة','قوة أكبر وسرعة قصوى أعلى','eng')+row('ناقل الحركة','تبديل أسرع وتسارع أحسن في القيرات العالية','trans')+row('فلتر الهواء','استجابة أسرع للبنزين وقوة أكثر','flt')+row('التيربو','ضغط أعلى وقوة إضافية','trb')+row('كمبيوتر ECU','تحسين برمجة الوقود والتوقيت والتسارع','ecu')+row('مبرد التيربو','يقلل حرارة الهواء ويحافظ على القوة','ic')+row('بخاخات الوقود','تغذية أقوى للمحرك عند الضغط','inj')+
 `<div class="tr"><div><b>العادم</b><div class="td">كاتم: بدون شرار ولا فرقعة · رياضي: صوت أعلى وشرار أكبر</div></div></div><div class="exr">${ex('عادي','',0)}${ex('كاتم','',1)}${ex('رياضي','',2)}</div><button class="cl" data-a="x">إغلاق</button></div>`}
-function openTune(){if(!car||!GARAGE)return;const c=car;c.tun=c.tun||{eng:0,trans:0,exh:0,flt:0,trb:0,own:{}};c.tun.own=c.tun.own||{};renderTune(c);TN.style.display='flex'}
+function openTune(){if(!car||!GARAGE)return;const c=car;c.tun=tuneData(c.tun);renderTune(c);TN.style.display='flex'}
 function closeTune(){TN.style.display='none';saveUp()}
 TN.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(!b||b.disabled||!car)return;const a=b.dataset.a,u=car.tun;if(!u)return;
 if(a==='x'){closeTune();return}
@@ -1338,7 +1339,15 @@ bx(.2,.14,.14,gl,-.55,by+.15,cz+.15);cy(.04,.03,blue,-.55,by+.25,cz+.15);bx(.16,
 cy(.09,.06,chr,-.72,by+.25,cz+.35);cy(.09,.06,chr,.72,by+.25,cz+.35);bx(.22,.1,.16,blk,.58,by+.12,cz-.45);cy(.012,.3,yel,.12,by+.45,cz+.15,.2);
 cy(.07,.4,blk,.38,by+.28,cz-.05,0,PI/2);cy(.06,.45,blk,-.25,by+.3,cz+.55,0,PI/2);cy(.06,.45,blk,.25,by+.18,cz+.55,0,PI/2);
 for(let i=0;i<6;i++)cy(.02,.03,chr,(i%2?.3:-.3),by+.44,cz-.3+Math.floor(i/2)*.28);
-const fan=new THREE.Group();for(let i=0;i<5;i++){const pv=new THREE.Group(),bl=new THREE.Mesh(new THREE.BoxGeometry(.06,.18,.01),blk);bl.position.y=.09;pv.add(bl);pv.rotation.z=i*PI*2/5;fan.add(pv)}fan.position.set(0,by+.25,cz+.58);e.add(fan);e.fan=fan}
+const fan=new THREE.Group();for(let i=0;i<5;i++){const pv=new THREE.Group(),bl=new THREE.Mesh(new THREE.BoxGeometry(.06,.18,.01),blk);bl.position.y=.09;pv.add(bl);pv.rotation.z=i*PI*2/5;fan.add(pv)}fan.position.set(0,by+.25,cz+.58);e.add(fan);e.fan=fan;
+// Radiator core and coolant hoses at the front of the engine bay.
+const rad=bx(1.18,.58,.12,blk,0,by+.22,cz+.91);bx(1.08,.42,.025,chr,0,by+.22,cz+.99);for(let i=0;i<17;i++)bx(.018,.38,.018,blue,-.5+i*.0625,by+.22,cz+1.012);bx(1.24,.07,.16,orn,0,by+.55,cz+.91);
+// Air-filter box and intake tube feeding the engine.
+const air=bx(.42,.34,.48,blk,-.78,by+.18,cz-.42);bx(.34,.035,.4,chr,-.78,by+.36,cz-.42);cy(.095,.095,.48,rub,-.48,by+.23,cz-.2,0,PI/2);
+// Battery, terminals and hold-down bracket.
+const bat=bx(.38,.3,.32,blk,.78,by+.18,cz-.55);bx(.4,.035,.34,chr,.78,by+.35,cz-.55);cy(.045,.045,.05,red,.68,by+.37,cz-.55);cy(.045,.045,.05,blue,.88,by+.37,cz-.55);
+// Coolant expansion reservoir.
+bx(.22,.34,.24,gl,-.82,by+.25,cz+.45);cy(.035,.035,.05,yel,-.82,by+.44,cz+.45);cy(.025,.025,.48,red,-.62,by+.43,cz+.65,0,PI/2);e.radiator=rad;e.airbox=air;e.battery=bat;}
 // loop
 const clock=new THREE.Clock(),cp=new THREE.Vector3();let T=0;
 
