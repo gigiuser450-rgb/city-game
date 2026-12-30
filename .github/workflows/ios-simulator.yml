@@ -1,0 +1,49 @@
+name: Build iPhone app (Simulator)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - iphone-app
+
+jobs:
+  ios-simulator:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Prepare web app
+        run: |
+          mkdir -p www
+          cp index.html game.js engine-sound.js hilux-model.js character-model.glb www/
+
+      - name: Generate and sync iOS project
+        run: |
+          npx cap add ios
+          npx cap sync ios
+
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild -workspace ios/App/App.xcworkspace             -scheme App             -configuration Debug             -sdk iphonesimulator             -destination 'generic/platform=iOS Simulator'             -derivedDataPath build             CODE_SIGNING_ALLOWED=NO build
+
+      - name: Package simulator app
+        run: |
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent             build/Build/Products/Debug-iphonesimulator/App.app             out/City-Game-iOS-Simulator.zip
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: City-Game-iOS-Simulator
+          path: out/City-Game-iOS-Simulator.zip
+          if-no-files-found: error
