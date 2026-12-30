@@ -873,7 +873,7 @@ g.add(deck);g.towPlatform=deck;g.towTarget=0;g.towedCar=null;g.towBusy=0}
 function swapTruck(t,tint){while(t.children.length)t.remove(t.children[0]);const m=HLX.clone(true);m.scale.setScalar(5.3);m.position.y=.162*5.3;if(tint)m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(tint)}});t.add(m);t.wh=[];t.glow=null;t.tlm=null}
 function useHilux(){if(HLX||!window.HILUX_GLB||!THREE.GLTFLoader)return;try{const bin=atob(window.HILUX_GLB),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
 new THREE.GLTFLoader().parse(u.buffer,'',gltf=>{HLX=gltf.scene;HLX.traverse(o=>{if(o.isMesh){o.castShadow=true;const m=o.material;if(m.map){m.map.encoding=THREE.LinearEncoding;m.map.anisotropy=4}m.envMap=ENV;m.envMapIntensity=1.1;m.roughness=.8;m.needsUpdate=true}});
-const t=new THREE.Group();t.position.set(-80,0,-3);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;t.hx=1;t.tk=0;swapTruck(t,0xb4bdc9);addHood(t,1);scene.add(t);regCar(t,'hx1');cars.push(t);applySaved(t)},()=>{})}catch(e){}}
+const t=new THREE.Group();t.position.set(-80,0,-3);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;t.hx=1;t.tk=0;t.bed=1;swapTruck(t,0xb4bdc9);addHood(t,1);scene.add(t);regCar(t,'hx1');cars.push(t);applySaved(t)},()=>{})}catch(e){}}
 useHilux();
 // Nissan Datsun 1200: loaded as a separate drivable vehicle; Hilux remains unchanged.
 function loadDatsun1200(){
@@ -960,12 +960,25 @@ RB.style.display='none';
 function apUpd(dt){const t=riding;if(!t||car!==t||!t.ap)return;keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=0;joy.x=0;joy.y=.25;
 const q=rpath(t.u);t.sp+=(q[3]-t.sp)*Math.min(1,dt*1.5);t.u+=t.sp*dt;const r=rpath(t.u);t.bl=Math.min(1,(t.bl||0)+dt*.8);const k=t.bl<1?Math.min(1,dt*(2+t.bl*6)):1;t.position.x+=(r[0]-t.position.x)*k;t.position.z+=(r[1]-t.position.z)*k;let dh=r[2]-t.h;dh=((dh+PI)%(2*PI)+2*PI)%(2*PI)-PI;t.h+=dh*k;t.vd=t.h;t.s=t.sp}
 function rideUpd(dt){const t=riding;if(t){const S=Math.sin(t.h),C=Math.cos(t.h);P.visible=true;P.position.set(t.position.x-1.7*S,t.position.y+.95,t.position.z-1.7*C);P.rotation.y=t.h;P.vx=P.vz=0;walk2(P,0,T)}RB.style.display='none'}
-// Climb onto the cargo bed of any pickup-style vehicle (including the Datsun).
-const BJ=document.getElementById('bedjump');let bedJumping=null;
-function bedTarget(){if(car||riding||EA.mode)return null;let best=null,bd=5.2;for(const c of cars){if(!(c.bed||(c.tk&&!c.flatbed))||c.visible===false||Math.abs(c.s||0)>1.5)continue;const p=toWorld(c,0,-1.7),d=Math.hypot(P.position.x-p[0],P.position.z-p[1]);if(d<bd){bd=d;best=c}}return best}
-function bedJumpStart(){if(riding){unride();return}if(bedJumping)return;const c=bedTarget();if(!c)return;const p=toWorld(c,0,-1.7);bedJumping={c,t:0,from:P.position.clone(),to:new THREE.Vector3(p[0],c.position.y+1.05,p[1])};P.vx=P.vz=0}
+// Always-available jump button. Near a pickup it climbs onto the bed; elsewhere it performs a normal jump.
+const BJ=document.getElementById('bedjump');let bedJumping=null,bedRiding=null,freeJump=0,bedLocal={x:0,z:-1.3};
+function bedTarget(){if(car||riding||EA.mode)return null;let best=null,bd=1e9;for(const c of cars){if(!(c.bed||(c.tk&&!c.flatbed))||c.visible===false||Math.abs(c.s||0)>1.5)continue;const p=toWorld(c,0,-1.3),d=Math.hypot(P.position.x-p[0],P.position.z-p[1]);if(d<bd){bd=d;best=c}}return best}
+function bedJumpStart(){
+ if(bedRiding){bedRiding=null;freeJump=0;return}
+ if(riding){unride();return}
+ if(bedJumping||car||EA.mode)return;
+ const c=bedTarget();
+ if(c){const p=toWorld(c,0,-1.3),d=Math.hypot(P.position.x-p[0],P.position.z-p[1]);if(d<5.5){bedJumping={c,t:0,from:P.position.clone(),to:new THREE.Vector3(p[0],c.position.y+1.05,p[1])};P.vx=P.vz=0;return}}
+ freeJump=.62;
+}
 BJ.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();bedJumpStart()});
-function bedJumpUpd(dt){if(bedJumping){const j=bedJumping;j.t=Math.min(1,j.t+dt/.34);const k=j.t*j.t*(3-2*j.t);P.position.lerpVectors(j.from,j.to,k);P.position.y+=Math.sin(j.t*Math.PI)*.72;if(j.t>=1){riding=j.c;bedJumping=null;document.body.classList.add('riding')}}if(riding)rideUpd(dt);const t=riding?null:bedTarget();BJ.style.display=(riding||t||bedJumping)?'block':'none';BJ.textContent=riding?'⬇ انزل من الحوض':'⬆ اقفز للحوض'}
+function bedJumpUpd(dt){
+ if(bedJumping){const j=bedJumping;j.t=Math.min(1,j.t+dt/.42);const k=j.t*j.t*(3-2*j.t);P.position.lerpVectors(j.from,j.to,k);P.position.y+=Math.sin(j.t*Math.PI)*.8;if(j.t>=1){bedRiding=j.c;bedLocal=toLocal(bedRiding,P.position.x,P.position.z);bedLocal.x=Math.max(-.72,Math.min(.72,bedLocal[0]));bedLocal.z=Math.max(-2.35,Math.min(-.25,bedLocal[1]));bedJumping=null;document.body.classList.add('bed-riding')}}
+ if(freeJump>0){freeJump=Math.max(0,freeJump-dt);P.position.y=H(P.position.x,P.position.z)+Math.sin((1-freeJump/.62)*Math.PI)*1.15}
+ if(bedRiding){P.position.y=bedRiding.position.y+1.05;const v=Math.hypot(P.vx||0,P.vz||0);walk2(P,v,T)}
+ if(riding)rideUpd(dt);
+ BJ.style.display='block';BJ.textContent=bedRiding?'⬇ انزل من الحوض':'⬆ اقفز';
+}
 // v19: coins, race, football
 const GS={coins:0,total:0,goals:0,best:0},TS={t:0,txt:'',shown:1},scEl=document.getElementById('sc'),rtEl=document.getElementById('rt');
 try{GS.best=+localStorage.getItem('best')||0}catch(e){}
@@ -1461,8 +1474,10 @@ function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(cloc
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iy=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.y;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(EA.mode||engineView){ix=0;iy=0}
 let tp;
 if(!car){const f=[Math.sin(camYaw),Math.cos(camYaw)],r=[-f[1],f[0]],mx=f[0]*iy+r[0]*ix,mz=f[1]*iy+r[1]*ix,mv=Math.hypot(mx,mz)>.1,s=keys.ShiftLeft?8:4.2;
-{P.vx=P.vx||0;P.vz=P.vz||0;P.vx+=((mv?mx*s:0)-P.vx)*Math.min(1,dt*9);P.vz+=((mv?mz*s:0)-P.vz)*Math.min(1,dt*9);P.position.x+=P.vx*dt;P.position.z+=P.vz*dt;push(P.position,.35);if(mv){let d=Math.atan2(mx,mz)-P.rotation.y;d=((d+PI)%(2*PI)+2*PI)%(2*PI)-PI;P.rotation.y+=d*Math.min(1,dt*14)}}
-P.position.y=H(P.position.x,P.position.z);walk2(P,Math.hypot(P.vx||0,P.vz||0),T);tp=P.position;
+if(bedRiding){const wp=toWorld(bedRiding,bedLocal.x,bedLocal.z);P.position.x=wp[0];P.position.z=wp[1]}
+{P.vx=P.vx||0;P.vz=P.vz||0;P.vx+=((mv?mx*s:0)-P.vx)*Math.min(1,dt*9);P.vz+=((mv?mz*s:0)-P.vz)*Math.min(1,dt*9);P.position.x+=P.vx*dt;P.position.z+=P.vz*dt;if(!bedRiding)push(P.position,.35);if(mv){let d=Math.atan2(mx,mz)-P.rotation.y;d=((d+PI)%(2*PI)+2*PI)%(2*PI)-PI;P.rotation.y+=d*Math.min(1,dt*14)}}
+if(bedRiding){const q=toLocal(bedRiding,P.position.x,P.position.z);bedLocal.x=Math.max(-.72,Math.min(.72,q[0]));bedLocal.z=Math.max(-2.35,Math.min(-.25,q[1]));const wp=toWorld(bedRiding,bedLocal.x,bedLocal.z);P.position.x=wp[0];P.position.z=wp[1];P.position.y=bedRiding.position.y+1.05}else P.position.y=H(P.position.x,P.position.z);
+walk2(P,Math.hypot(P.vx||0,P.vz||0),T);tp=P.position;
 const n=nearest();act.style.display=n?'block':'none';act.textContent='🚗 ركوب';sp.textContent=''}
 else{drive(dt,iy);
 car.sw=(car.sw||0)+(Math.max(-1,Math.min(1,(keys.KeyA?1:0)-(keys.KeyD?1:0)-joy.x))-(car.sw||0))*Math.min(1,dt*4.5);car.h+=car.sw*dt*.9*(sport?1.25:1)*(drift?1.7:1)*Math.min(1.8,Math.abs(car.s)*.15)/(1+Math.abs(car.s)/40)*Math.sign(car.s||1);
