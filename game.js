@@ -6,7 +6,7 @@ function RS(){RSs=(RSs+0x6D2B79F5)>>>0;let t=RSs;t=Math.imul(t^t>>>15,t|1);t^=t+
 // v25: stable string ids for cars. The array index is no longer used on the network.
 const CARMAP=new Map();function regCar(c,id){c.cid=id;CARMAP.set(id,c);if(DOORSPEC[id])addDoor(c,DOORSPEC[id]);addExhaustKit(c);return c}
 // v26: hinged driver door (+x side, the side the player has always entered from). Surface x of each body was measured on the real meshes.
-const DOORSPEC={c0:{xs:1.02,cx:.81},c1:{xs:1.02,cx:.81},c2:{xs:1.02,cx:.81},c3:{xs:1.02,cx:.81},c4:{xs:1.02,cx:.81},tk1:{xs:.9,cx:.9},sd1:{xs:.93,cx:.77}},DDEF={xs:.95,cx:.8,zh:.7,len:1.3,y0:.4,h:.64},DOOR_ANG=1.15,ANIMK=1.25;
+const DOORSPEC={c0:{xs:1.02,cx:.81},c1:{xs:1.02,cx:.81},c2:{xs:1.02,cx:.81},c3:{xs:1.02,cx:.81},c4:{xs:1.02,cx:.81},tk1:{xs:.9,cx:.9},sd1:{xs:.93,cx:.77},ds1:{xs:1.02,cx:.84,zh:.88,len:1.48,y0:.34,h:.72}},DDEF={xs:.95,cx:.8,zh:.7,len:1.3,y0:.4,h:.64},DOOR_ANG=1.15,ANIMK=1.25;
 let DGL=null,DCH=null;
 function addDoor(c,sp0){const sp=Object.assign({},DDEF,sp0);if(!DGL){DGL=new THREE.MeshStandardMaterial({color:0x16293d,metalness:.3,roughness:.12});DCH=new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:.3,roughness:.35})}
 const pv=new THREE.Group();pv.position.set(sp.xs+.012,0,sp.zh);const pm=c.paintM||new THREE.MeshStandardMaterial({color:0x888888});
@@ -308,7 +308,7 @@ if(sp>3&&Math.abs(x)>9&&Math.abs(z)>9)c.hv+=(R()-.5)*Math.min(sp,40)*.9*dt;
 c.hv+=(K*1.2*(Math.max(-.3,Math.min(.3,ht))-c.hy)-Dm*c.hv)*dt;c.hy=Math.max(-.3,Math.min(.3,c.hy+c.hv*dt));
 c.pt=c.pp;c.rl=c.rr;thNow=thrust;if(c.tlm)c.tlm.emissiveIntensity=braking>.05?3:1.2;slipFx(c,dt,sp,st);shEl.style.display=manual?'flex':'none';
 if(thrust<.1&&c.rpm>3200&&sp>5&&R()<dt*(sport?7:3)*(U.exh===2?2:1))crack(1);
-for(const w of c.wh){const wx=w.p.position.x,wz=w.p.position.z;{const y0=w.y0||.45,gx=c.position.x+wx*C+wz*S,gz=c.position.z-wx*S+wz*C,gw=Math.max(G(gx,gz),G(gx+S*.45,gz+C*.45),G(gx-S*.45,gz-C*.45));w.p.position.y=Math.max(y0-.22,Math.min(y0+.28,gw+(w.r||.47)-c.position.y-(wz*c.pp+wx*c.rr)))}w.s.rotation.x+=c.s*dt/(w.r||.47);if(w.f)w.p.rotation.y=st*.4}for(const w of c.modelWheels||[])w.rotation.x+=c.s*dt/(c.modelWheelRadius||.36)}
+for(const w of c.wh){const wx=w.p.position.x,wz=w.p.position.z;{const y0=w.y0||.45,gx=c.position.x+wx*C+wz*S,gz=c.position.z-wx*S+wz*C,gw=Math.max(G(gx,gz),G(gx+S*.45,gz+C*.45),G(gx-S*.45,gz-C*.45));w.p.position.y=Math.max(y0-.22,Math.min(y0+.28,gw+(w.r||.47)-c.position.y-(wz*c.pp+wx*c.rr)))}w.s.rotation.x+=c.s*dt/(w.r||.47);if(w.f)w.p.rotation.y=st*.4}}
 snd(c,thrust)}
 function mkCar(col){const g=new THREE.Group(),paint=M(col,{metalness:.5,roughness:.3}),glass=M(0x0d1620,{metalness:.9,roughness:.05}),blk=M(0x111111,{roughness:.6});
 const ext=(pts,w,mat,bv)=>{const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const geo=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2});geo.translate(0,0,-w/2);geo.rotateY(-PI/2);const m=new THREE.Mesh(geo,mat);m.castShadow=true;g.add(m)};
@@ -903,6 +903,8 @@ function loadDatsun1200(){
  },undefined,err=>{console.warn('Datsun model load failed',err);if(typeof toast==='function')toast('تعذر تحميل موديل الداتسون',3)});
 }
 loadDatsun1200();
+// Animate the Datsun's four imported wheel pivots independently of the generic car-wheel system.
+function datsunWheelUpd(dt){for(const c of cars){if(c.cid!=='ds1'||!c.modelWheels)continue;for(const w of c.modelWheels){w.rotation.x+=(c.s||0)*dt/(c.modelWheelRadius||.36)}}}
 // v16: camels + bedouin camp
 const CAM=[],FIRE=[];
 function mkCamel(){const g=new THREE.Group(),sk=M(0xc9a36a,{roughness:.9}),dk=M(0x8a6a3e,{roughness:.9}),bx=(w,h,d,m,x,y,z,pa)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;(pa||g).add(q);return q};
@@ -1449,7 +1451,7 @@ function engOff(){
  if(tbg)tbg.gain.setTargetAtTime(0,t,.08);
 }
 
-function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(clock.getDelta(),.05);pollGamepad(dt);if(gpActive&&Math.abs(gpLookX)+Math.abs(gpLookY)>.12){camYaw-=gpLookX*dt*2.2;camPitch=Math.max(.05,Math.min(1.1,camPitch+gpLookY*dt*1.8))}T+=dt;exhaustUpd();apUpd(dt);
+function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(clock.getDelta(),.05);pollGamepad(dt);if(gpActive&&Math.abs(gpLookX)+Math.abs(gpLookY)>.12){camYaw-=gpLookX*dt*2.2;camPitch=Math.max(.05,Math.min(1.1,camPitch+gpLookY*dt*1.8))}T+=dt;exhaustUpd();apUpd(dt);datsunWheelUpd(dt);
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iy=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.y;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(EA.mode||engineView){ix=0;iy=0}
 let tp;
 if(!car){const f=[Math.sin(camYaw),Math.cos(camYaw)],r=[-f[1],f[0]],mx=f[0]*iy+r[0]*ix,mz=f[1]*iy+r[1]*ix,mv=Math.hypot(mx,mz)>.1,s=keys.ShiftLeft?8:4.2;
