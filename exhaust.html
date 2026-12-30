@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>تجربة دخان ونار العادم</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:system-ui,sans-serif;touch-action:none}
+#info{position:fixed;top:12px;right:12px;z-index:2;max-width:min(340px,calc(100vw - 24px));color:#fff;background:#000b;padding:10px 14px;border-radius:10px;line-height:1.7;font-size:13px;pointer-events:none}
+#gas{position:fixed;z-index:3;bottom:24px;left:50%;transform:translateX(-50%);border:2px solid #ffffff80;border-radius:18px;background:#176b35;color:white;padding:16px 30px;font-size:17px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
+#gas:active{background:#23984d}
+</style>
+</head>
+<body>
+<div id="info"><b>تجربة مؤثرات العادم</b><br>اضغط مطولًا على Space أو زر البنزين لإطلاق الدخان.<br>ارفع إصبعك أو اترك Space لتجربة فرقعة النار.</div>
+<button id="gas" type="button">اضغط مطولًا للبنزين</button>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+if(!window.THREE){document.getElementById('info').textContent='تعذر تحميل مكتبة Three.js. تحقق من اتصال الإنترنت.';return;}
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x1a1a1a);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,100);
+camera.position.set(2.5,1.5,3.5);camera.lookAt(0,.5,0);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'low-power'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
+renderer.setSize(innerWidth,innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.AmbientLight(0xffffff,.55));
+const keyLight=new THREE.DirectionalLight(0xffffff,1.1);keyLight.position.set(3,6,4);scene.add(keyLight);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x222222,roughness:.85}));
+floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+const carBody=new THREE.Mesh(new THREE.BoxGeometry(1.6,.7,2.5),new THREE.MeshStandardMaterial({color:0x3b5998,roughness:.55,metalness:.2}));
+carBody.position.set(0,.55,-.5);scene.add(carBody);
+const exhaustPipe=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.4,12),new THREE.MeshStandardMaterial({color:0x888888,metalness:.8,roughness:.3}));
+exhaustPipe.rotation.x=Math.PI/2;exhaustPipe.position.set(-.5,.3,.8);scene.add(exhaustPipe);
+const emitterPos=new THREE.Vector3(-.5,.3,1.02);
+function particleTexture(inner,outer){
+ const canvas=document.createElement('canvas');canvas.width=64;canvas.height=64;
+ const ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(32,32,0,32,32,32);
+ grad.addColorStop(0,inner);grad.addColorStop(1,outer);ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);
+ const tex=new THREE.CanvasTexture(canvas);tex.minFilter=THREE.LinearFilter;return tex;
+}
+const smokeTexture=particleTexture('rgba(205,205,205,0.58)','rgba(205,205,205,0)');
+const fireTexture=particleTexture('rgba(255,235,130,1)','rgba(255,55,0,0)');
+const particles=[];const MAX_PARTICLES=100;
+const flameLight=new THREE.PointLight(0xff5500,0,4);flameLight.position.copy(emitterPos).add(new THREE.Vector3(0,0,.2));scene.add(flameLight);
+function addParticle(type,accelerating,index){
+ if(particles.length>=MAX_PARTICLES)return;
+ const fire=type==='fire';
+ const mat=new THREE.SpriteMaterial({map:fire?fireTexture:smokeTexture,transparent:true,opacity:fire?1:(accelerating?.55:.25),depthWrite:false,blending:fire?THREE.AdditiveBlending:THREE.NormalBlending});
+ const sprite=new THREE.Sprite(mat);sprite.position.copy(emitterPos);
+ if(fire)sprite.position.z+=index*.07;
+ const size=fire?.42-index*.045:(accelerating?.23:.14);sprite.scale.set(size,size,1);scene.add(sprite);
+ particles.push({mesh:sprite,type,vel:fire?new THREE.Vector3((Math.random()-.5)*.2,(Math.random()-.5)*.2,3.2):new THREE.Vector3((Math.random()-.5)*.32,.25+Math.random()*.22,(accelerating?2.1:.8)+Math.random()*.4),life:1,decay:fire?7:(accelerating?.9:1.15)});
+}
+function backfire(){
+ flameLight.intensity=4;
+ for(let i=0;i<6;i++)addParticle('fire',false,i);
+}
+let gasPressed=false,smokeTimer=0,lastBackfire=0;
+function setGas(v){
+ if(v===gasPressed)return;
+ const was=gasPressed;gasPressed=v;
+ if(was&&!v){const now=performance.now();if(now-lastBackfire>180){backfire();lastBackfire=now;}}
+}
+window.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();setGas(true);}},{passive:false});
+window.addEventListener('keyup',e=>{if(e.code==='Space'){e.preventDefault();setGas(false);}},{passive:false});
+window.addEventListener('blur',()=>setGas(false));
+const gasBtn=document.getElementById('gas');
+gasBtn.addEventListener('pointerdown',e=>{e.preventDefault();gasBtn.setPointerCapture(e.pointerId);setGas(true);});
+gasBtn.addEventListener('pointerup',e=>{e.preventDefault();setGas(false);});
+gasBtn.addEventListener('pointercancel',()=>setGas(false));
+gasBtn.addEventListener('lostpointercapture',()=>setGas(false));
+const clock=new THREE.Clock();
+function animate(){
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ smokeTimer+=dt;
+ const spawnRate=gasPressed?.045:.16;
+ if(smokeTimer>=spawnRate){addParticle('smoke',gasPressed,0);smokeTimer=0;}
+ flameLight.intensity=Math.max(0,flameLight.intensity-dt*28);
+ for(let i=particles.length-1;i>=0;i--){
+  const p=particles[i];p.life-=dt*p.decay;
+  if(p.life<=0){scene.remove(p.mesh);p.mesh.material.dispose();particles.splice(i,1);continue;}
+  p.mesh.position.addScaledVector(p.vel,dt);
+  if(p.type==='smoke'){p.mesh.scale.x+=dt*.55;p.mesh.scale.y+=dt*.75;p.mesh.material.opacity=p.life*(gasPressed?.42:.22);}
+  else{p.mesh.scale.multiplyScalar(Math.max(.01,1-dt*2.2));p.mesh.material.opacity=p.life;}
+ }
+ renderer.render(scene,camera);
+}
+animate();
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+</body>
+</html>
