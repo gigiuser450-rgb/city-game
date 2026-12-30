@@ -39,7 +39,7 @@ function xPose(c,t){const sp=dspec(c),B=[sp.xs+.8,sp.zh-sp.len+.25],D=[sp.xs+.3,
  else if(t<1.2){const k=ez((t-.9)/.3);o.lx=B[0];o.lz=B[1];o.face=FACE_DOOR;o.arm=1-.4*k;o.door=0}
  else{o.lx=B[0];o.lz=B[1];o.face=FACE_DOOR;o.arm=.6*(1-ez((t-1.2)/.15));o.door=0;o.done=t>=1.35}
  return o}
-function applyPose(g,c,o){const w=toWorld(c,o.lx,o.lz);g.visible=o.vis;g.position.set(w[0],H(w[0],w[1])+o.y,w[1]);g.rotation.y=c.h+o.face;g.scale.set(o.sc,o.sc*(g===P?(P.userData.avatarHeight||1):1),o.sc);
+function applyPose(g,c,o){const w=toWorld(c,o.lx,o.lz);g.visible=o.vis;g.position.set(w[0],H(w[0],w[1])+o.y,w[1]);g.rotation.y=c.h+o.face;g.scale.set(o.sc,o.sc*(g.userData.avatarHeight||1),o.sc);
  walk2(g,o.walk,T*3);if(o.arm>0){g.arms[1].rotation.x=-1.45*o.arm;g.arms[0].rotation.x=-.3*o.arm}}
 const EA={t:0,mode:0};
 function enterAnim(c){EA.mode=1;EA.t=0;EA.car=c;EA.S=toLocal(c,P.position.x,P.position.z);P.visible=true;c.hv=(c.hv||0)-.5}
@@ -849,7 +849,7 @@ r.o1.frequency.setTargetAtTime(rpm/15,AC.currentTime,.08);r.o2.frequency.setTarg
 function remoteEngineStop(id){const r=REMOTE_ENG.get(id);if(!r)return;try{r.g.gain.setTargetAtTime(0,AC.currentTime,.05);r.o1.stop(AC.currentTime+.2);r.o2.stop(AC.currentTime+.2)}catch(e){}REMOTE_ENG.delete(id)}
 function remUpd(dt){const seen=new Set(),names=[];netCars();
 for(const p of PEERS){if(p.isMe||p.kind!=='viewer')continue;const q=p.presence;if(!q||typeof q.x!=='number'||typeof q.z!=='number')continue;const nm=String(q.n||'لاعب').slice(0,20);seen.add(p.peer);names.push(nm);
-let e=RP.get(p.peer);if(!e){const g=q.st==='custom'&&CUSTOM_READY?customChar():buildPerson(q.st||'casual',new THREE.Color().setHSL(R(),.5,.5),0,q.av||null);g.scale.setScalar(.65);scene.add(g);e={g,nm:'',st:q.st||'casual',x:q.x,z:q.z,h:q.h||0,cid:undefined,ea:null};RP.set(p.peer,e)}
+let e=RP.get(p.peer);if(!e){const g=q.st==='custom'&&CUSTOM_READY?customChar():buildPerson(q.st||'casual',new THREE.Color().setHSL(R(),.5,.5),0,q.av||null);g.userData.avatarHeight=q.av&&q.av.height||1;g.scale.set(.65,.65*g.userData.avatarHeight,.65);scene.add(g);e={g,nm:'',st:q.st||'casual',x:q.x,z:q.z,h:q.h||0,cid:undefined,ea:null};RP.set(p.peer,e)}
 if(e.st!==(q.st||'casual')){e.st=q.st||'casual';restyle(e.g,e.st,q.av||null)}
 if(e.nm!==nm){if(e.tg)e.g.remove(e.tg);e.tg=nameTag(nm);e.g.add(e.tg);e.nm=nm}
 const cid=typeof q.c==='string'?q.c:null,cr=cid?CARMAP.get(cid):null,twid=q.tw&&typeof q.tw.c==='string'?q.tw.c:null;remoteEngine(p.peer,q,e.x,e.z);
@@ -862,12 +862,12 @@ if(e.cid!==undefined&&e.cid!==cid){const co=e.cid?CARMAP.get(e.cid):null;
  else e.ea=null}
 e.cid=cid;
 const k=Math.min(1,dt*10);e.x+=(q.x-e.x)*k;e.z+=(q.z-e.z)*k;let d=(q.h||0)-e.h;d=((d+PI)%(2*PI)+2*PI)%(2*PI)-PI;e.h+=d*k;
-if(!e.ea&&e.g.scale.x!==.65)e.g.scale.setScalar(.65);   // an interrupted animation (e.g. switching directly to another car) must never leave the avatar shrunk
+if(!e.ea&&e.g.scale.x!==.65)e.g.scale.set(.65,.65*(e.g.userData.avatarHeight||1),.65);   // an interrupted animation (e.g. switching directly to another car) must never leave the avatar shrunk
 const ea=e.ea;if(ea)ea.t+=dt*ANIMK;
 if(cr&&cr===car){e.g.visible=false;e.ea=null}
 else if(cr&&!cr.nogo){cr.position.set(e.x,H(e.x,e.z),e.z);cr.rotation.y=e.h;cr.h=e.h;cr.rm=T;cr.s=q.s||0;for(const w of cr.wh)w.s.rotation.x+=cr.s*dt/(w.r||.47);
 if(twid){const target=CARMAP.get(twid);if(target){const p=toWorld(cr,0,-2.55);target.position.set(p[0],cr.position.y+1.3,p[1]);target.h=cr.h;target.rotation.y=cr.h;target.s=0;target.towedBy=cid}}
- if(ea&&ea.m===1){const o=ePose(cr,ea.S,ea.t);applyPose(e.g,cr,o);setDoor(cr,o.door);if((o.done&&(!cr.door||cr.door.ang<.08))||ea.t>3.5){e.ea=null;e.g.visible=false;e.g.scale.setScalar(.65)}}
+ if(ea&&ea.m===1){const o=ePose(cr,ea.S,ea.t);applyPose(e.g,cr,o);setDoor(cr,o.door);if((o.done&&(!cr.door||cr.door.ang<.08))||ea.t>3.5){e.ea=null;e.g.visible=false;e.g.scale.set(.65,.65*(e.g.userData.avatarHeight||1),.65)}}
  else e.g.visible=false}
 else{if(ea&&ea.m===2){const o=xPose(ea.car,ea.t);applyPose(e.g,ea.car,o);setDoor(ea.car,o.door);if((o.done&&(!ea.car.door||ea.car.door.ang<.08))||ea.t>3.5){e.ea=null;e.g.scale.setScalar(.65)}}
  else{e.g.visible=true;e.g.position.set(e.x,H(e.x,e.z),e.z);e.g.rotation.y=e.h;walk2(e.g,q.s||0,T+e.x);if(ea)e.ea=null}}}
