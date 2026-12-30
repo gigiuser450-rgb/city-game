@@ -72,9 +72,9 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  if(peer.car&&c!==peer.car)carRelease(peer,d.pk&&typeof d.pk==='object'?d.pk:null);
  if(c&&peer.car!==c){const r=carClaim(peer,c,d);if(r!==true){send(peer.socket,JSON.stringify({t:'d',c,o:typeof r==='string'?r:null}));c=null}}
  else if(c){const k=cars.get(c);if(k){k.x=num(d.x);k.z=num(d.z);k.h=num(d.h)}}
- if(d.n!==undefined)peer.n=String(d.n||'Player').replace(/[<>&"]/g,'').slice(0,14);
+ if(d.n!==undefined)peer.n=String(d.n||'Player').replace(/[<>&"]/g,'').slice(0,20);
  if(d.st!==undefined)peer.st=String(d.st||'thobe').replace(/[^a-z]/g,'').slice(0,10);
- const np={n:peer.n,st:peer.st,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,en:d.en===true,rpm:Math.max(0,Math.min(8000,num(d.rpm))),th:Math.max(0,Math.min(1,num(d.th)))};
+ const av=d.av&&typeof d.av==='object'?{height:Math.max(.85,Math.min(1.15,Number(d.av.height)||1)),skin:/^#[0-9a-f]{6}$/i.test(d.av.skin)?d.av.skin:'#d9a47a',clothes:/^#[0-9a-f]{6}$/i.test(d.av.clothes)?d.av.clothes:'#3976a8',hair:/^#[0-9a-f]{6}$/i.test(d.av.hair)?d.av.hair:'#21170f',hairStyle:['short','long','none'].includes(d.av.hairStyle)?d.av.hairStyle:'short'}:null;const np={n:peer.n,st:peer.st,av,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,en:d.en===true,rpm:Math.max(0,Math.min(8000,num(d.rpm))),th:Math.max(0,Math.min(1,num(d.th)))};
  if(!peer.p||JSON.stringify(peer.p)!==JSON.stringify(np)){peer.p=np;dirty=true}}   // an identical presence changes nothing
 
 // A reconnecting client (same page, new socket) presents the same token: its old session is replaced and its car ownership is handed over.
