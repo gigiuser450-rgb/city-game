@@ -10,7 +10,7 @@ const DOORSPEC={c0:{xs:1.02,cx:.81},c1:{xs:1.02,cx:.81},c2:{xs:1.02,cx:.81},c3:{
 let DGL=null,DCH=null;
 function addDoor(c,sp0){const sp=Object.assign({},DDEF,sp0);if(!DGL){DGL=new THREE.MeshStandardMaterial({color:0x16293d,metalness:.3,roughness:.12});DCH=new THREE.MeshStandardMaterial({color:0xd8dde4,metalness:.3,roughness:.35})}
 const pv=new THREE.Group();pv.position.set(sp.xs+.012,0,sp.zh);const pm=c.paintM||new THREE.MeshStandardMaterial({color:0x888888});
-const doorPaint=pm.clone();doorPaint.transparent=true;doorPaint.opacity=.075;doorPaint.depthWrite=false;doorPaint.roughness=.55;const pan=new THREE.Mesh(new THREE.BoxGeometry(.05,sp.h,sp.len),doorPaint);pan.position.set(.025,sp.y0+sp.h/2,-sp.len/2);pan.castShadow=false;
+const doorPaint=pm.clone();doorPaint.transparent=false;doorPaint.opacity=1;doorPaint.depthWrite=true;doorPaint.roughness=.38;const pan=new THREE.Mesh(new THREE.BoxGeometry(.026,sp.h,sp.len),doorPaint);pan.position.set(.014,sp.y0+sp.h/2,-sp.len/2);pan.castShadow=true;
 const gg=new THREE.Group();gg.position.set(.02,sp.y0+sp.h,-sp.len/2+.02);gg.rotation.z=Math.asin(Math.min(.9,(sp.xs-sp.cx)/.46));const glass=DGL.clone();glass.transparent=true;glass.opacity=.10;glass.depthWrite=false;const gl=new THREE.Mesh(new THREE.BoxGeometry(.03,.46,sp.len-.22),glass);gl.position.y=.23;gg.add(gl);
 const hd=new THREE.Mesh(new THREE.BoxGeometry(.06,.05,.22),DCH);hd.position.set(.065,sp.y0+sp.h-.08,-sp.len+.25);
 pv.add(pan,gg,hd);c.add(pv);c.door={pv,ang:0,tgt:0,sp,stamp:-9}}
@@ -894,8 +894,9 @@ function loadDatsun1200(){
    });
    const t=new THREE.Group();t.add(model);
    t.position.set(-7,0,-18);t.h=0;t.s=0;t.rotation.order='YXZ';t.rotation.y=t.h;t.pt=t.rl=0;
-   t.wh=[];t.modelWheels=[];t.modelWheelRadius=.36;t.paintM=new THREE.MeshStandardMaterial({color:0xb51e24,metalness:.55,roughness:.32});addHood(t,0);
-   model.traverse(o=>{if(o.isGroup&&/^pneu_1_pneus_/.test(o.name))t.modelWheels.push(o)});
+   t.wh=[];t.modelWheels=[];t.modelWheelRadius=.36;let bodyPaint=null;
+   model.traverse(o=>{if(o.isMesh){const mm=Array.isArray(o.material)?o.material:[o.material];if(!bodyPaint)bodyPaint=mm.find(m=>m&&m.name==='CustomMaterial.003')||null}if(o.isGroup&&/^pneu_1_pneus_/.test(o.name))t.modelWheels.push(o)});
+   t.paintM=bodyPaint||new THREE.MeshStandardMaterial({color:0xb51e24,metalness:.55,roughness:.32});addHood(t,0);
    t.ds=1;t.tk=0;t.hx=0;t.bed=1;t.fuel=82;t.hp=100;
    scene.add(t);regCar(t,'ds1');cars.push(t);applySaved(t);
    if(typeof toast==='function')toast('🚙 تمت إضافة نيسان داتسون 1200',3);
@@ -968,7 +969,7 @@ function bedJumpStart(){
  if(riding){unride();return}
  if(bedJumping||car||EA.mode)return;
  const c=bedTarget();
- if(c){const p=toWorld(c,0,-1.3),d=Math.hypot(P.position.x-p[0],P.position.z-p[1]);if(d<5.5){bedJumping={c,t:0,from:P.position.clone(),to:new THREE.Vector3(p[0],c.position.y+1.05,p[1])};P.vx=P.vz=0;return}}
+ if(c){const p=toWorld(c,0,-1.3),d=Math.hypot(P.position.x-p[0],P.position.z-p[1]);if(d<8.5){bedJumping={c,t:0,from:P.position.clone(),to:new THREE.Vector3(p[0],c.position.y+1.05,p[1])};P.vx=P.vz=0;return}}
  freeJump=.62;
 }
 BJ.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();bedJumpStart()});
