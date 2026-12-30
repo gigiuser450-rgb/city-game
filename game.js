@@ -308,7 +308,7 @@ if(sp>3&&Math.abs(x)>9&&Math.abs(z)>9)c.hv+=(R()-.5)*Math.min(sp,40)*.9*dt;
 c.hv+=(K*1.2*(Math.max(-.3,Math.min(.3,ht))-c.hy)-Dm*c.hv)*dt;c.hy=Math.max(-.3,Math.min(.3,c.hy+c.hv*dt));
 c.pt=c.pp;c.rl=c.rr;thNow=thrust;if(c.tlm)c.tlm.emissiveIntensity=braking>.05?3:1.2;slipFx(c,dt,sp,st);shEl.style.display=manual?'flex':'none';
 if(thrust<.1&&c.rpm>3200&&sp>5&&R()<dt*(sport?7:3)*(U.exh===2?2:1))crack(1);
-for(const w of c.wh){const wx=w.p.position.x,wz=w.p.position.z;{const y0=w.y0||.45,gx=c.position.x+wx*C+wz*S,gz=c.position.z-wx*S+wz*C,gw=Math.max(G(gx,gz),G(gx+S*.45,gz+C*.45),G(gx-S*.45,gz-C*.45));w.p.position.y=Math.max(y0-.22,Math.min(y0+.28,gw+(w.r||.47)-c.position.y-(wz*c.pp+wx*c.rr)))}w.s.rotation.x+=c.s*dt/(w.r||.47);if(w.f)w.p.rotation.y=st*.4}}
+for(const w of c.wh){const wx=w.p.position.x,wz=w.p.position.z;{const y0=w.y0||.45,gx=c.position.x+wx*C+wz*S,gz=c.position.z-wx*S+wz*C,gw=Math.max(G(gx,gz),G(gx+S*.45,gz+C*.45),G(gx-S*.45,gz-C*.45));w.p.position.y=Math.max(y0-.22,Math.min(y0+.28,gw+(w.r||.47)-c.position.y-(wz*c.pp+wx*c.rr)))}w.s.rotation.x+=c.s*dt/(w.r||.47);if(w.f)w.p.rotation.y=st*.4}for(const w of c.modelWheels||[])w.rotation.x+=c.s*dt/(c.modelWheelRadius||.36)}
 snd(c,thrust)}
 function mkCar(col){const g=new THREE.Group(),paint=M(col,{metalness:.5,roughness:.3}),glass=M(0x0d1620,{metalness:.9,roughness:.05}),blk=M(0x111111,{roughness:.6});
 const ext=(pts,w,mat,bv)=>{const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const geo=new THREE.ExtrudeGeometry(s,{depth:w,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2});geo.translate(0,0,-w/2);geo.rotateY(-PI/2);const m=new THREE.Mesh(geo,mat);m.castShadow=true;g.add(m)};
@@ -875,6 +875,34 @@ function useHilux(){if(HLX||!window.HILUX_GLB||!THREE.GLTFLoader)return;try{cons
 new THREE.GLTFLoader().parse(u.buffer,'',gltf=>{HLX=gltf.scene;HLX.traverse(o=>{if(o.isMesh){o.castShadow=true;const m=o.material;if(m.map){m.map.encoding=THREE.LinearEncoding;m.map.anisotropy=4}m.envMap=ENV;m.envMapIntensity=1.1;m.roughness=.8;m.needsUpdate=true}});
 const t=new THREE.Group();t.position.set(-80,0,-3);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;t.hx=1;t.tk=0;swapTruck(t,0xb4bdc9);addHood(t,1);scene.add(t);regCar(t,'hx1');cars.push(t);applySaved(t)},()=>{})}catch(e){}}
 useHilux();
+// Nissan Datsun 1200: loaded as a separate drivable vehicle; Hilux remains unchanged.
+function loadDatsun1200(){
+ if(!THREE.GLTFLoader)return;
+ new THREE.GLTFLoader().load('scene.gltf',gltf=>{
+  try{
+   const model=gltf.scene;
+   model.updateMatrixWorld(true);
+   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+   const scale=4.65/Math.max(size.z,size.x);
+   model.scale.setScalar(scale);
+   model.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+   model.traverse(o=>{
+    if(!o.isMesh)return;
+    o.castShadow=true;o.receiveShadow=false;
+    const mats=Array.isArray(o.material)?o.material:[o.material];
+    for(const m of mats){if(m){if(m.map){m.map.anisotropy=Math.min(2,ren.capabilities.getMaxAnisotropy());m.map.needsUpdate=true}m.needsUpdate=true}}
+   });
+   const t=new THREE.Group();t.add(model);
+   t.position.set(-105,0,-3);t.h=0;t.s=0;t.rotation.order='YXZ';t.rotation.y=t.h;t.pt=t.rl=0;
+   t.wh=[];t.modelWheels=[];t.modelWheelRadius=.36;
+   model.traverse(o=>{if(o.isGroup&&/^pneu_1_pneus_/.test(o.name))t.modelWheels.push(o)});
+   t.ds=1;t.tk=0;t.hx=0;t.fuel=82;t.hp=100;
+   scene.add(t);regCar(t,'ds1');cars.push(t);applySaved(t);
+   if(typeof toast==='function')toast('🚙 تمت إضافة نيسان داتسون 1200',3);
+  }catch(e){console.warn('Datsun setup failed',e);if(typeof toast==='function')toast('تعذر تجهيز الداتسون',3)}
+ },undefined,err=>{console.warn('Datsun model load failed',err);if(typeof toast==='function')toast('تعذر تحميل موديل الداتسون',3)});
+}
+loadDatsun1200();
 // v16: camels + bedouin camp
 const CAM=[],FIRE=[];
 function mkCamel(){const g=new THREE.Group(),sk=M(0xc9a36a,{roughness:.9}),dk=M(0x8a6a3e,{roughness:.9}),bx=(w,h,d,m,x,y,z,pa)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);q.castShadow=true;(pa||g).add(q);return q};
