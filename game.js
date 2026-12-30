@@ -89,7 +89,7 @@ const l=new THREE.Mesh(new THREE.BoxGeometry(a?.3:300,.12,a?300:.3),lm);l.positi
 // Secondary streets connect the expanded blocks; their positions fall between building rows.
 for(let k=-4;k<=4;k++){const v=k*27+13.5;for(const a of[0,1]){const rd=new THREE.Mesh(new THREE.BoxGeometry(a?4.4:270,.075,a?270:4.4),rm);rd.position.set(a?v:0,.045,a?0:v);rd.receiveShadow=true;scene.add(rd);const mark=new THREE.Mesh(new THREE.BoxGeometry(a?.12:270,.085,a?270:.12),lm);mark.position.set(a?v:.0,.09,a?.0:v);scene.add(mark)}}
 // buildings: selected shops/houses have a real doorway and walkable interior.
-const boxes=[],circs=[],PARKS=[],BRK=[];
+const boxes=[],circs=[],PARKS=[],BRK=[],INTERIORS=[];
 seedRS(24024);function wtex(tint){const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');x.fillStyle=tint;x.fillRect(0,0,64,128);
 for(let i=0;i<8;i++)for(let j=0;j<16;j++){x.fillStyle=RS()<.35?'#ffd27a':'#26384d';x.fillRect(i*8+2,j*8+2,4,5)}
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
@@ -111,7 +111,8 @@ for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
   addBuildingWall(x-sideW/2-dw/2,h/2,front,sideW,h,wt,bmt);
   addBuildingWall(x+sideW/2+dw/2,h/2,front,sideW,h,wt,bmt);
   addBuildingWall(x, h-(h-3.3)/2,front,dw,h-3.3,wt,bmt);
-  const floor=new THREE.Mesh(new THREE.BoxGeometry(w-1.7,.22,d-1.7),M(0x8a7964,{roughness:.95}));floor.position.set(x,.11,z);floor.receiveShadow=true;scene.add(floor);
+  INTERIORS.push({x0:x-w/2+1,x1:x+w/2-1,z0:z-d/2+1,z1:z+d/2+1});
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(w-1.7,.12,d-1.7),M(0x8a7964,{roughness:.95}));floor.position.set(x,-.06,z);floor.receiveShadow=true;scene.add(floor);
   const insideLamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffd88a}));insideLamp.position.set(x,h-.8,z);scene.add(insideLamp);
   const counter=new THREE.Mesh(new THREE.BoxGeometry(Math.min(3.4,w*.3),1.05,.8),M(0x68472f,{roughness:.8}));counter.position.set(x,h*.35,z-d*.24);scene.add(counter);
   const sign=new THREE.Mesh(new THREE.BoxGeometry(3.2,.7,.16),new THREE.MeshBasicMaterial({color:0x2a303a}));sign.position.set(x,h*.72,z+d/2+.09);scene.add(sign);
@@ -1493,7 +1494,7 @@ const vd=car.vd===undefined?car.h:car.vd;car.position.x+=Math.sin(vd)*car.s*dt;c
 if(did===null){const d=((car.h-camYaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;camYaw+=d*dt*1.6}
 act.style.display='block';act.textContent='🚶 نزول';sp.textContent='';dashUpd()}
 npcUpd(dt);trafficUpd(dt);towFrame(dt);if(riding)rideUpd(dt);
-const dist=car?CFG.cam:Math.max(3.5,CFG.cam*.48),f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch);
+const inInterior=!car&&INTERIORS.some(b=>tp.x>b.x0&&tp.x<b.x1&&tp.z>b.z0&&tp.z<b.z1),dist=car?CFG.cam:(inInterior?1.55:Math.max(3.5,CFG.cam*.48)),f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch);
 const want=new THREE.Vector3(tp.x-f[0]*dist*cd,tp.y+(car?1.8:1.35)+dist*Math.sin(camPitch),tp.z-f[1]*dist*cd);want.y=Math.max(want.y,H(want.x,want.z)+1);
 if(engineView){const c=engineView;c.updateMatrixWorld(true);const a=camYaw-c.h,eye=c.localToWorld(new THREE.Vector3(Math.sin(a)*3.8,1.2+camPitch*1.2,1.6+Math.cos(a)*3.8)),focus=c.localToWorld(new THREE.Vector3(0,1.28,1.55));want.copy(eye);cp.copy(focus);cam.fov+=(48-cam.fov)*Math.min(1,dt*4)}
 else{cp.set(tp.x,tp.y+(car?1.8:1.3),tp.z);cam.fov+=((62+(car?Math.abs(car.s)*.35:0))-cam.fov)*Math.min(1,dt*4)}
