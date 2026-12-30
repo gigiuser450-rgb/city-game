@@ -1,0 +1,38 @@
+workflows:
+  city-game-ios-simulator:
+    name: City Game - iOS Simulator Check
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    environment:
+      node: 22
+      xcode: latest
+    scripts:
+      - name: Install JavaScript dependencies
+        script: |
+          npm install
+      - name: Prepare the web app files
+        script: |
+          mkdir -p www
+          cp index.html game.js engine-sound.js hilux-model.js character-model.glb www/
+      - name: Generate the native iOS project
+        script: |
+          if [ ! -d ios ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+      - name: Build for iOS Simulator
+        script: |
+          xcodebuild -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
+          mkdir -p out
+          ditto -c -k --sequesterRsrc --keepParent \
+            build/Build/Products/Debug-iphonesimulator/App.app \
+            out/City-Game-iOS-Simulator.zip
+    artifacts:
+      - out/City-Game-iOS-Simulator.zip
+      - /tmp/xcodebuild_logs/*.log
