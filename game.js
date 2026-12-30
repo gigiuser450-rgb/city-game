@@ -124,7 +124,7 @@ for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
  const top=new THREE.Mesh(new THREE.BoxGeometry(w+1,1,d+1),new THREE.MeshStandardMaterial({color:0x8a6a48}));top.position.set(x,h+.5,z);scene.add(top);
  if(RS()<.55){const nz=new THREE.Mesh(new THREE.BoxGeometry(w+.3,.5,d+.3),new THREE.MeshBasicMaterial({color:[0xff3b6b,0x35e0ff,0xffc83b,0x7dff6a][(RS()*4)|0]}));nz.position.set(x,h*.35,z);scene.add(nz)}
  const ac=new THREE.Mesh(new THREE.BoxGeometry(3,1.6,3),M(0x777777));ac.position.set(x+(RS()-.5)*w*.4,h+1.8,z+(RS()-.5)*d*.4);ac.castShadow=true;scene.add(ac);
- {const pr=new THREE.Mesh(new THREE.BoxGeometry(w+.6,.9,d+.6),M(0x9a8466));pr.position.set(x,h+.45,z);scene.add(pr);const sf=new THREE.Mesh(new THREE.BoxGeometry(w+.15,3.2,d+.15),M(0x2b2f36,{metalness:.4,roughness:.5}));sf.position.set(x,1.6,z);scene.add(sf);if(RS()<.35){const h2=6+RS()*10,t2=new THREE.Mesh(new THREE.BoxGeometry(w*.6,h2,d*.6),M(0xd8c8a8));t2.position.set(x,h+h2/2+.9,z);t2.castShadow=true;scene.add(t2)}}
+ {const pr=new THREE.Mesh(new THREE.BoxGeometry(w+.6,.9,d+.6),M(0x9a8466));pr.position.set(x,h+.45,z);scene.add(pr);if(!enterable){const sf=new THREE.Mesh(new THREE.BoxGeometry(w+.15,3.2,d+.15),M(0x2b2f36,{metalness:.4,roughness:.5}));sf.position.set(x,1.6,z);scene.add(sf)}if(RS()<.35){const h2=6+RS()*10,t2=new THREE.Mesh(new THREE.BoxGeometry(w*.6,h2,d*.6),M(0xd8c8a8));t2.position.set(x,h+h2/2+.9,z);t2.castShadow=true;scene.add(t2)}}
 }
 const hit=(x,z,r)=>boxes.some(b=>x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r);
 function push(p,r){let c=false;for(const b of boxes){const x=p.x,z=p.z;if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r){
