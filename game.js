@@ -277,9 +277,9 @@ function setSport(){sport=!sport;gsb.textContent=sport?'سبورت ✓':'سبو�
 gsb.addEventListener('pointerdown',e=>{e.preventDefault();setSport()});
 document.getElementById('hn').addEventListener('pointerdown',e=>{e.preventDefault();horn()});
 function horn(){hornT=1.5;if(!AC)return;const t=AC.currentTime,g=AC.createGain();g.gain.setValueAtTime(.25,t);g.gain.setValueAtTime(.25,t+.45);g.gain.exponentialRampToValueAtTime(.001,t+.55);g.connect(mg);[415,523].forEach(f=>{const o=AC.createOscillator();o.type='square';o.frequency.value=f;o.connect(g);o.start(t);o.stop(t+.6)})}
-function drive(dt,th0){const c=car,U=c.tun||UP0;if(c.towBusy)th0=0;const powered=!!c.ign&&!c.wreck,th=powered?(ignStep(c,dt,th0)?th0:Math.min(th0,0)):Math.min(th0,0),thr=Math.max(th,0),brk=Math.max(-th,0),st=(keys.KeyA?1:0)-(keys.KeyD?1:0)-joy.x,pw=(sport?1:.74)*(c.tk?.82:1)*(1+.14*U.eng+.1*U.trb+.04*U.flt)*(c.hp===undefined?1:(.55+.45*c.hp/100))*(c.tempC>110?Math.max(.55,1-(c.tempC-110)*.018):1);
+function drive(dt,th0){const c=car,U=c.tun||UP0;if(c.towBusy)th0=0;const powered=!!c.ign&&!c.wreck,th=powered?(ignStep(c,dt,th0)?th0:Math.min(th0,0)):Math.min(th0,0),thr=Math.max(th,0),brk=Math.max(-th,0),st=(keys.KeyA?1:0)-(keys.KeyD?1:0)-joy.x,pw=(sport?1:.74)*(c.tk?.82:1)*(1+.20*(U.eng||0)+.18*(U.trb||0)+.07*(U.flt||0)+.20*(U.ecu||0)+.09*(U.ic||0)+.16*(U.inj||0)+.06*(U.trans||0))*(c.hp===undefined?1:(.55+.45*c.hp/100))*(c.tempC>110?Math.max(.55,1-(c.tempC-110)*.018):1);
 if(!manual&&powered){if(c.g<=0){if(thr>.05&&c.s>-.5)c.g=1;else if(brk>.05&&c.s<.5)c.g=-1}else if(brk>.05&&c.s<.5&&shiftT<=0)c.g=-1}
-const g=c.g,baseTop=c.tk?24:(c.hx?42:Infinity),gmx=g<0?(c.tk?8:(c.hx?12:14)):Math.min(baseTop,GM[g]*(1+.05*U.eng+.03*U.trb)),sp=Math.abs(c.s);
+const g=c.g,baseTop=c.tk?24:(c.hx?42:Infinity),gmx=g<0?(c.tk?8:(c.hx?12:14)):Math.min(baseTop,GM[g]*(1+.065*(U.eng||0)+.04*(U.trb||0)+.025*(U.ecu||0))),sp=Math.abs(c.s);
 if(!manual&&g>0&&shiftT<=0){if(!revMode&&c.rpm>(sport?7000:6300)&&g<6)shift(1);else if(c.rpm<(sport?3300:2300)&&g>1)shift(-1)}
 shiftT=Math.max(0,shiftT-dt);
 const rev=powered&&g<0&&!manual,thrust=powered?(rev?brk:thr):0,braking=powered?(rev?thr:brk):brk;let a=0;
@@ -1116,7 +1116,7 @@ addEventListener('online',wsResume);addEventListener('pageshow',wsResume);
 setInterval(wsProbe,10000);   // timers may be throttled in the background: that is fine, the server does not depend on them
 async function startRoom(){if(ROOMSTART)return;ROOMSTART=1;if(await startWS())return;if(/^https?:$/.test(location.protocol)&&!/claude|anthropic/i.test(location.host)){NETMODE=1;wsReconnect();return}try{if(!window.claude||!claude.use)return;const rm=await claude.use('room');if(!rm)return;ROOM=rm;rm.onPeers(c=>{PEERS=c.peers})}catch(e){}}
 // v21: tuning garage
-const UP0={eng:0,trans:0,exh:0,flt:0,trb:0,own:{}},PR={eng:[300,700,1500],trans:[250,600,1200],flt:[200,500],trb:[800],exh:[0,150,400]},MX={eng:3,trans:3,flt:2,trb:1};
+const UP0={eng:0,trans:0,exh:0,flt:0,trb:0,ecu:0,ic:0,inj:0,own:{}},PR={eng:[300,700,1500,3000],trans:[250,600,1200,2400],flt:[200,500,1100],trb:[800,1700,3200],ecu:[450,950,1900],ic:[600,1300],inj:[700,1500,2800],exh:[0,150,400]},MX={eng:4,trans:4,flt:3,trb:3,ecu:3,ic:2,inj:3};
 const TN=document.getElementById('tune'),tbtn=document.getElementById('tb');let GARAGE=null;
 try{const s=SAVED.up;for(const id in s){const c=CARMAP.get(id);if(c&&s[id]&&typeof s[id]==='object'){c.tun=s[id];c.tun.own=c.tun.own||{}}}const cs=localStorage.getItem('cityCash');cash=cs===null?1000:(+cs||0)}catch(e){cash=1000}
 function saveUp(){saveCars();try{localStorage.setItem('cityCash',String(cash))}catch(e){}}
@@ -1125,12 +1125,12 @@ const rf=new THREE.Mesh(new THREE.BoxGeometry(10.4,.4,6.4),M(0x2f4f8a));rf.posit
 const dr=new THREE.Mesh(new THREE.PlaneGeometry(6,3.2),mkMat(0,256,136,(x,w,h)=>{x.fillStyle='#3a4150';x.fillRect(0,0,w,h);x.fillStyle='#8b93a3';for(let i=0;i<10;i++)x.fillRect(0,i*14,w,3)}));dr.position.set(gx,1.6,gz+3.02);scene.add(dr);
 const sg=new THREE.Mesh(new THREE.PlaneGeometry(7,1.3),mkMat(0,256,48,(x,w,h)=>{x.fillStyle='#e8a23a';x.fillRect(0,0,w,h);x.fillStyle='#2a1a05';x.font='bold 30px system-ui,Tahoma';x.textAlign='center';x.textBaseline='middle';x.fillText('ورشة التطوير',w/2,h/2)}));sg.position.set(gx,3.95,gz+3.04);scene.add(sg);
 const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,2.8,32),new THREE.MeshBasicMaterial({color:0x3cff7a,transparent:true,opacity:.8,depthWrite:false}));ring.rotation.x=-PI/2;ring.position.set(gx,.16,gz+7.2);scene.add(ring);GARAGE={x:gx,z:gz+7.2,ring}}
-function pwr(u){return Math.round((.14*u.eng+.1*u.trb+.04*u.flt)*100)}
+function pwr(u){return Math.round((.11*(u.eng||0)+.09*(u.trb||0)+.035*(u.flt||0)+.075*(u.ecu||0)+.045*(u.ic||0)+.065*(u.inj||0))*100)}
 function renderTune(c){const u=c.tun,pips=(n,m)=>'●'.repeat(n)+'○'.repeat(m-n);
 const locked=!!c.flatbed;const row=(t,d,k)=>{const lv=u[k],cost=PR[k][lv],max=lv>=MX[k];return `<div class="tr"><div><b>${t}</b><div class="td">${d}</div><div class="tp">${pips(lv,MX[k])}</div></div><button data-a="${k}" ${locked||max||cash<cost?'disabled':''}>${max?'أقصى':'ترقية $'+cost}</button></div>`};
 const ex=(t,d,v)=>{const on=u.exh===v,own=v===0||u.own[v],cost=PR.exh[v];return `<button class="ex ${on?'on':''}" data-a="exh" data-v="${v}" ${locked||(!on&&!own&&cash<cost)?'disabled':''}>${t}${own?'':' $'+cost}</button>`};
-TN.innerHTML=`<div id="tpn"><div class="th">🔧 ورشة التطوير</div><div class="tc">💵 $${cash} · القوة +${pwr(u)}% · أقصى سرعة ~${Math.round((c.tk?24:(c.hx?42:76))*(1+.05*u.eng+.03*u.trb)*3.6)} كم/س · صحة السيارة ${Math.round(c.hp===undefined?100:c.hp)}%</div>`+`<div class="tr"><div><b>الإصلاح</b><div class="td">يصلّح الأضرار ويرجّع اللون</div></div><button data-a="rep" ${Math.ceil((100-(c.hp===undefined?100:c.hp))*3)<=0||cash<Math.ceil((100-(c.hp===undefined?100:c.hp))*3)?'disabled':''}>إصلاح · $${Math.ceil((100-(c.hp===undefined?100:c.hp))*3)}</button></div>`+
-row('المكينة','قوة أكبر وسرعة قصوى أعلى','eng')+row('ناقل الحركة','تبديل أسرع وتسارع أحسن في القيرات العالية','trans')+row('فلتر الهواء','استجابة أسرع للبنزين وقوة أكثر','flt')+row('التيربو','قوة إضافية وصفير أعلى','trb')+
+TN.innerHTML=`<div id="tpn"><div class="th">🔧 ورشة التطوير</div><div class="tc">💵 $${cash} · القوة +${pwr(u)}% · أقصى سرعة ~${Math.round((c.tk?24:(c.hx?42:76))*(1+.055*(u.eng||0)+.035*(u.trb||0)+.025*(u.ecu||0))*3.6)} كم/س · صحة السيارة ${Math.round(c.hp===undefined?100:c.hp)}%</div>`+`<div class="tr"><div><b>الإصلاح</b><div class="td">يصلّح الأضرار ويرجّع اللون</div></div><button data-a="rep" ${Math.ceil((100-(c.hp===undefined?100:c.hp))*3)<=0||cash<Math.ceil((100-(c.hp===undefined?100:c.hp))*3)?'disabled':''}>إصلاح · $${Math.ceil((100-(c.hp===undefined?100:c.hp))*3)}</button></div>`+
+row('المكينة','قوة أكبر وسرعة قصوى أعلى','eng')+row('ناقل الحركة','تبديل أسرع وتسارع أحسن في القيرات العالية','trans')+row('فلتر الهواء','استجابة أسرع للبنزين وقوة أكثر','flt')+row('التيربو','ضغط أعلى وقوة إضافية','trb')+row('كمبيوتر ECU','تحسين برمجة الوقود والتوقيت والتسارع','ecu')+row('مبرد التيربو','يقلل حرارة الهواء ويحافظ على القوة','ic')+row('بخاخات الوقود','تغذية أقوى للمحرك عند الضغط','inj')+
 `<div class="tr"><div><b>العادم</b><div class="td">كاتم: بدون شرار ولا فرقعة · رياضي: صوت أعلى وشرار أكبر</div></div></div><div class="exr">${ex('عادي','',0)}${ex('كاتم','',1)}${ex('رياضي','',2)}</div><button class="cl" data-a="x">إغلاق</button></div>`}
 function openTune(){if(!car||!GARAGE)return;const c=car;c.tun=c.tun||{eng:0,trans:0,exh:0,flt:0,trb:0,own:{}};c.tun.own=c.tun.own||{};renderTune(c);TN.style.display='flex'}
 function closeTune(){TN.style.display='none';saveUp()}
@@ -1184,7 +1184,7 @@ function ignStep(c,dt,th){if(c.ap)return 1;if(!c.ign){E.hold=1;c.rpm*=.9;c.tempC
 if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);
 if(c.fuel<=0){c.fuel=0;c.ign=0;stopEngineSound(c);toast('⛽ خلص البنزين!',4);return 0}
 const t=c.tun||UP0,sp=Math.abs(c.s),load=Math.max(0,th),target=88+(c.tk?4:0)+load*24;c.tempC=(c.tempC||20)+(target-(c.tempC||20))*Math.min(1,dt/(target>(c.tempC||20)?38:24));
-const rate=(.004+.09*load*(.5+.5*Math.min(1,sp/40)))*(1+.08*t.eng+.1*t.trb);c.fuel=Math.max(0,c.fuel-rate*dt);return 1}
+const rate=(.004+.09*load*(.5+.5*Math.min(1,sp/40)))*(1+.12*(t.eng||0)+.19*(t.trb||0)+.055*(t.flt||0)+.16*(t.ecu||0)+.09*(t.ic||0)+.14*(t.inj||0)+.045*(t.trans||0));c.fuel=Math.max(0,c.fuel-rate*dt);return 1}
 function toggleIgn(){const c=car;if(!c||c.ap)return;if(c.ign){c.ign=0;E.hold=1;E.rpm=0;stopEngineSound(c);toast('⏻ تم إيقاف المحرك',1.5);return}
 if(c.fuel===undefined)c.fuel=fuelCap(c)*(.45+R()*.3);if(c.fuel<=0){toast('⛽ ما يشتغل: البنزين خلص',2.5);return}
 if(c.hp<=0||c.wreck){toast('💥 السيارة تحطمت! أصلحها في الورشة',2.5);return}
