@@ -532,7 +532,7 @@ g.wh=[];for(const sx of[-1,1])for(const sz of[-1,1]){const ar=new THREE.Mesh(new
 const p=new THREE.Group(),s=new THREE.Group();p.position.set(sx*1.12,.52,sz*1.6);const t=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.4,18),blk),r=new THREE.Mesh(new THREE.CylinderGeometry(.33,.33,.42,12),M(0x333840,{metalness:.9,roughness:.4}));t.rotation.z=r.rotation.z=PI/2;t.castShadow=true;s.add(t,r);
 for(let k=0;k<5;k++){const q=new THREE.Mesh(new THREE.BoxGeometry(.44,.06,.6),rm2);q.rotation.x=k*PI/5;s.add(q)}
 const cal=new THREE.Mesh(new THREE.BoxGeometry(.06,.2,.3),M(0xd01818));cal.position.set(sx*.22,.19,.13);p.add(s,cal);g.add(p);g.wh.push({p,s,f:sz>0,y0:.52,r:.52})}
-g.tlm=tlm;g.tk=1;dress(g,1);addTowPlatform(g);return g}
+g.tlm=tlm;g.tk=1;dress(g,1);addHood(g,1);addTowPlatform(g);return g}
 {const t=regCar(mkTowTruck(),'tk1');t.position.set(24,0,-3.5);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;scene.add(t);cars.push(t)}
 function mkChar(col,cap,cape,pl){const g=new THREE.Group(),A=(q,pa)=>{q.castShadow=true;(pa||g).add(q);return q},bx=(w,h,d,m,x,y,z,pa)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);q.position.set(x,y,z);return A(q,pa)},sp=(r,m,x,y,z,pa)=>{const q=new THREE.Mesh(new THREE.SphereGeometry(r,14,12),m);q.position.set(x,y,z);return A(q,pa)};
 const sk=M([0xd9a47a,0xc68a5c,0xe8b88e,0xa8714a][pl?0:(R()*4)|0],{roughness:.7}),bk=M(0x111111),wh=M(0xffffff),gold=M(0xe8b020,{metalness:.9,roughness:.25}),robe=cap?M(pl?0xf4f1e8:new THREE.Color(col).lerp(new THREE.Color(0xf2efe6),.7),{roughness:.8}):M(col,{roughness:.8});
@@ -873,7 +873,7 @@ g.add(deck);g.towPlatform=deck;g.towTarget=0;g.towedCar=null;g.towBusy=0}
 function swapTruck(t,tint){while(t.children.length)t.remove(t.children[0]);const m=HLX.clone(true);m.scale.setScalar(5.3);m.position.y=.162*5.3;if(tint)m.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.set(tint)}});t.add(m);t.wh=[];t.glow=null;t.tlm=null}
 function useHilux(){if(HLX||!window.HILUX_GLB||!THREE.GLTFLoader)return;try{const bin=atob(window.HILUX_GLB),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
 new THREE.GLTFLoader().parse(u.buffer,'',gltf=>{HLX=gltf.scene;HLX.traverse(o=>{if(o.isMesh){o.castShadow=true;const m=o.material;if(m.map){m.map.encoding=THREE.LinearEncoding;m.map.anisotropy=4}m.envMap=ENV;m.envMapIntensity=1.1;m.roughness=.8;m.needsUpdate=true}});
-const t=new THREE.Group();t.position.set(-80,0,-3);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;t.hx=1;t.tk=0;swapTruck(t,0xb4bdc9);scene.add(t);regCar(t,'hx1');cars.push(t);applySaved(t)},()=>{})}catch(e){}}
+const t=new THREE.Group();t.position.set(-80,0,-3);t.h=PI/2;t.s=0;t.rotation.order='YXZ';t.pt=t.rl=0;t.rotation.y=t.h;t.hx=1;t.tk=0;swapTruck(t,0xb4bdc9);addHood(t,1);scene.add(t);regCar(t,'hx1');cars.push(t);applySaved(t)},()=>{})}catch(e){}}
 useHilux();
 // v16: camels + bedouin camp
 const CAM=[],FIRE=[];
