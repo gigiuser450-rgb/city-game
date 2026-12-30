@@ -567,7 +567,7 @@ tw.frequency.setTargetAtTime(1800+c.bo*5500,t,.05);tbg.gain.setTargetAtTime(c.bo
 // v7: bump-aware ground, pedals, flares, taller hilux
 function G(x,z){let h=H(x,z);if((Math.abs(x)<7&&Math.abs(z)<130)||(Math.abs(z)<7&&Math.abs(x)<130))h+=.11;for(const b of BP){const d=b[2]?x-b[0]:z-b[1],l=b[2]?z:x;if(Math.abs(l)<7.2&&Math.abs(d)<.87)h+=Math.sqrt(4.84-d*d)-2.02}return h}
 const sgl=document.getElementById('sg'),pad={l:0,r:0,g:0,b:0,vg:0,vb:0};
-function setIn(b){document.body.classList.toggle('incar',!!b);pad.l=pad.r=pad.g=pad.b=0;joy.x=joy.y=0;kn.style.transform=''}
+function setIn(b){document.body.classList.toggle('incar',!!b);pad.l=pad.r=pad.g=pad.b=pad.vg=pad.vb=0;joy.x=joy.y=0;kn.style.transform='';for(const id of ['pg','pb']){const el=document.getElementById(id);if(el)el.style.setProperty('--press','0')}}
 for(const[id,k]of[['sl','l'],['sr','r'],['pg','g'],['pb','b']]){const e=document.getElementById(id);e.addEventListener('pointerdown',ev=>{ev.preventDefault();pad[k]=1});for(const t of['pointerup','pointercancel','pointerleave'])e.addEventListener(t,()=>{pad[k]=0})}
 function flares(g){const pm=g.children[0].material,bk=M(0x111111);for(const sx of[-1,1])for(const sz of[-1,1]){const t=new THREE.Mesh(new THREE.TorusGeometry(.6,.08,6,16,PI),pm);t.rotation.y=PI/2;t.position.set(sx*1.07,.45,sz*1.45);t.castShadow=true;g.add(t)}
 const f=new THREE.Mesh(new THREE.BoxGeometry(.05,.12,.3),bk);f.position.set(0,1.68,-.55);g.add(f)}
@@ -1118,7 +1118,7 @@ async function startRoom(){if(ROOMSTART)return;ROOMSTART=1;if(await startWS())re
 // v21: tuning garage
 const UP0={eng:0,trans:0,exh:0,flt:0,trb:0,ecu:0,ic:0,inj:0,own:{}},PR={eng:[300,700,1500,3000],trans:[250,600,1200,2400],flt:[200,500,1100],trb:[800,1700,3200],ecu:[450,950,1900],ic:[600,1300],inj:[700,1500,2800],exh:[0,150,400]},MX={eng:4,trans:4,flt:3,trb:3,ecu:3,ic:2,inj:3};
 const TN=document.getElementById('tune'),tbtn=document.getElementById('tb');let GARAGE=null;
-try{const s=SAVED.up;for(const id in s){const c=CARMAP.get(id);if(c&&s[id]&&typeof s[id]==='object'){c.tun=s[id];c.tun.own=c.tun.own||{}}}const cs=localStorage.getItem('cityCash');cash=cs===null?1000:(+cs||0)}catch(e){cash=1000}
+try{const s=SAVED.up;for(const id in s){const c=CARMAP.get(id);if(c&&s[id]&&typeof s[id]==='object'){c.tun=tuneData(s[id])}}const cs=localStorage.getItem('cityCash');cash=cs===null?1000:(+cs||0)}catch(e){cash=1000}
 function saveUp(){saveCars();try{localStorage.setItem('cityCash',String(cash))}catch(e){}}
 {const gx=-21,gz=-14,wm=M(0xdfe6ee,{roughness:.7}),bd=new THREE.Mesh(new THREE.BoxGeometry(10,4.6,6),wm);bd.position.set(gx,2.3,gz);bd.castShadow=bd.receiveShadow=true;scene.add(bd);boxes.push({x0:gx-5,x1:gx+5,z0:gz-3,z1:gz+3});
 const rf=new THREE.Mesh(new THREE.BoxGeometry(10.4,.4,6.4),M(0x2f4f8a));rf.position.set(gx,4.8,gz);scene.add(rf);
