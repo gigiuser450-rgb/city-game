@@ -96,7 +96,7 @@ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t
 const bt=['#e0c9a3','#cdb08a','#efe0c0'].map(wtex),BMAT=[],TREEMAT={};
 seedRS(24024);
 const enterAt=[[-4,-3],[-2,3],[1,-3],[3,2],[4,-1]];
-function addBuildingWall(x,y,z,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});return m}
+function addBuildingWall(x,y,z,w,h,d,mat,collide=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);if(collide)boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});return m}
 for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
  if(!gx||!gz||(gx==-2&&gz==-1)||(gx==3&&gz==-1))continue;
  const enterable=enterAt.some(([a,b])=>a===gx&&b===gz);
@@ -110,7 +110,7 @@ for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
   addBuildingWall(x,h/2,z-d/2+wt/2,w-2*wt,h,wt,bmt);
   addBuildingWall(x-sideW/2-dw/2,h/2,front,sideW,h,wt,bmt);
   addBuildingWall(x+sideW/2+dw/2,h/2,front,sideW,h,wt,bmt);
-  addBuildingWall(x, h-(h-3.3)/2,front,dw,h-3.3,wt,bmt);
+  addBuildingWall(x, h-(h-3.3)/2,front,dw,h-3.3,wt,bmt,false);
   INTERIORS.push({x0:x-w/2+1,x1:x+w/2-1,z0:z-d/2+1,z1:z+d/2+1});
   const floor=new THREE.Mesh(new THREE.BoxGeometry(w-1.7,.12,d-1.7),M(0x8a7964,{roughness:.95}));floor.position.set(x,-.06,z);floor.receiveShadow=true;scene.add(floor);
   const insideLamp=new THREE.Mesh(new THREE.SphereGeometry(.22,8,6),new THREE.MeshBasicMaterial({color:0xffd88a}));insideLamp.position.set(x,h-.8,z);scene.add(insideLamp);
