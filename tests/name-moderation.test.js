@@ -8,11 +8,11 @@ test('normalizes Arabic letter variants, marks, symbols and repeated letters',()
  assert.equal(normalizePlayerName('هُدى'), 'هدي');
 });
 test('rejects multi-word parent-directed insults after normalization',()=>{
- for(const name of ['ابن القحبة','ولد الشرموطة','يلعن أمك','يلعن ابوك','ا ب ن ـ ا ل ق ح ب ة','يـلـعـن*أمـك'])
+ for(const name of ['ابن القحبة','ولد الشرموطة','يلعن أمك','يلعن ابوك','الع ن امك','العن ابوك','ك س امك','ك س ابوك','حقب ه','اب ن العطره','ا ب ن ـ ا ل ق ح ب ة','يـلـعـن*أمـك'])
   assert.equal(validPlayerName(name),false,name);
 });
 test('rejects insult words even when separated by symbols or stretched',()=>{
- for(const name of ['ك ل ب','كـلـب','حيوان','حــمــار','قحبة'])
+ for(const name of ['ك ل ب','كـلـب','حيوان','حــمــار','قحبة','ابن العاهرة','كسمك'])
   assert.equal(validPlayerName(name),false,name);
 });
 test('keeps ordinary names and rejects links and phone-like numbers',()=>{
