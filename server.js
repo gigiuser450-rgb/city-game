@@ -20,10 +20,14 @@
 // The server is the single authority for car ownership and for where parked cars were left.
 const http=require('http'),fs=require('fs'),path=require('path'),crypto=require('crypto');
 const PORT=process.env.PORT||3000,DIR=__dirname;
-const FILES={'index.html':'text/html; charset=utf-8','game.js':'text/javascript; charset=utf-8','engine-sound.js':'text/javascript; charset=utf-8','hilux-model.js':'text/javascript; charset=utf-8','character-model.glb':'model/gltf-binary','scene.gltf':'model/gltf+json','scene.bin':'application/octet-stream','CustomMaterial.003_baseColor.png':'image/png','CustomMaterial.003_metallicRoughness.png':'image/png','CustomMaterial.003_normal.png':'image/png','Plate.Bk.002_baseColor.png':'image/png','Mat.1_3.001_baseColor.png':'image/png','Mat.3_1.002_baseColor.png':'image/png'};
+const FILES={'privacy.html':'text/html; charset=utf-8','terms.html':'text/html; charset=utf-8','index.html':'text/html; charset=utf-8','game.js':'text/javascript; charset=utf-8','engine-sound.js':'text/javascript; charset=utf-8','hilux-model.js':'text/javascript; charset=utf-8','character-model.glb':'model/gltf-binary','scene.gltf':'model/gltf+json','scene.bin':'application/octet-stream','CustomMaterial.003_baseColor.png':'image/png','CustomMaterial.003_metallicRoughness.png':'image/png','CustomMaterial.003_normal.png':'image/png','Plate.Bk.002_baseColor.png':'image/png','Mat.1_3.001_baseColor.png':'image/png','Mat.3_1.002_baseColor.png':'image/png'};
 // index.html / game.js must never be served stale: the client and server share a protocol and are deployed together.
 const NOCACHE={'index.html':1,'game.js':1};
-const server=http.createServer((req,res)=>{let u=(req.url||'/').split('?')[0];try{u=decodeURIComponent(u)}catch(e){}if(u==='/')u='/index.html';const f=u.slice(1);
+const server=http.createServer((req,res)=>{let u=(req.url||'/').split('?')[0];try{u=decodeURIComponent(u)}catch(e){}u=u.replace(/\/+$/,'')||'/';if(u==='/')u='/index.html';if(u==='/privacy')u='/privacy.html';if(u==='/terms')u='/terms.html';
+ if(u==='/rtc-config'){const iceServers=[{urls:['stun:stun.l.google.com:19302']}],urls=String(process.env.TURN_URLS||'').split(',').map(x=>x.trim()).filter(x=>/^turns?:/i.test(x)),secret=process.env.TURN_SECRET;
+  if(urls.length&&secret){const username=(Math.floor(Date.now()/1000)+3600)+':'+crypto.randomBytes(6).toString('hex');const credential=crypto.createHmac('sha1',secret).update(username).digest('base64');iceServers.push({urls,username,credential})}
+  res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify({iceServers}));return}
+ const f=u.slice(1);
  if(!Object.prototype.hasOwnProperty.call(FILES,f)){res.writeHead(404);res.end('not found');return}
  fs.readFile(path.join(DIR,f),(e,d)=>{if(e){res.writeHead(404);res.end('missing');return}res.writeHead(200,{'Content-Type':FILES[f],'Cache-Control':NOCACHE[f]?'no-cache':'public, max-age=300'});res.end(d)})});
 
@@ -37,7 +41,10 @@ const PING_MS=num0(process.env.PING_MS,5000),DEAD_MS=num0(process.env.DEAD_MS,20
 // Broken street objects (lamps, signs, bins...): id -> {x,z impact velocity, t}. Told to new players, repaired after REPAIR_MS so the city never ends up destroyed.
 const REPAIR_MS=num0(process.env.REPAIR_MS,300000),BRK_RE=/^[a-z]{1,2}\d{1,4}$/,broken=new Map(),clampv=v=>Math.max(-40,Math.min(40,num(v)));
 const MAX_PLAYERS=64,MAX_CARS=64,FULL_RESYNC_MS=10000,peers=new Map(),cars=new Map(),sentP=new Map(),sentC=new Map();let nid=1,dirty=false,lastFull=0;
-const ID_RE=/^[a-z][a-z0-9_]{0,15}$/,KEY_RE=/^[a-z0-9]{8,48}$/;
+const ID_RE=/^[a-z][a-z0-9_]{0,15}$/,KEY_RE=/^[a-z0-9]{8,48}$/,UID_RE=/^[a-f0-9-]{32,36}$/i;
+const BAD_NAME_WORDS=['قحبة','شرموط','شرموطة','منيوك','كس','زب','طيز'];
+function normalizePlayerName(value){return String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\s+/g,' ').trim().slice(0,20)}
+function validPlayerName(value){const s=normalizePlayerName(value);if(!s)return false;if(/https?:\/\/|www\.|@|(?:[a-z0-9-]+\.)+(?:com|net|org|me|gg|io|sa|co)(?:\b|\/)/i.test(s))return false;if(s.replace(/\D/g,'').length>=8)return false;const words=s.toLowerCase().split(/[^\p{L}\p{N}]+/u);return !words.some(w=>BAD_NAME_WORDS.includes(w))}
 
 // ---- WebSocket framing (RFC 6455, text frames only) ----
 function sendRaw(s,op,data){if(s.destroyed||!s.writable)return;const n=data.length;let h;
@@ -61,7 +68,7 @@ function carClaim(peer,id,d){let k=cars.get(id);
  k.o=peer.id;peer.car=id;k.x=num(d.x);k.z=num(d.z);k.h=num(d.h);dirty=true;return true}
 
 function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(e){return}if(!m||typeof m!=='object')return;
- if(m.t==='h'){hello(peer,m.k);return}
+ if(m.t==='h'){hello(peer,m.k,m.uid);return}
  if(m.t==='b'){const t0=Date.now();if(t0-(peer.b0||0)>1000){peer.b0=t0;peer.bc=0}if(++peer.bc>10)return;const k=m.k;
   if(typeof k==='string'&&BRK_RE.test(k)&&!broken.has(k)&&broken.size<600){const x=clampv(m.x),z=clampv(m.z);broken.set(k,{x,z,t:t0});const msg=JSON.stringify({t:'b',k,x,z});for(const p of peers.values())if(p!==peer&&!p.dead)send(p.socket,msg)}return}
  if(m.t==='ping'){if(typeof m.n==='number')send(peer.socket,JSON.stringify({t:'pong',n:m.n}));return}
@@ -72,13 +79,13 @@ function onMsg(peer,txt){const now=Date.now();let m;try{m=JSON.parse(txt)}catch(
  if(peer.car&&c!==peer.car)carRelease(peer,d.pk&&typeof d.pk==='object'?d.pk:null);
  if(c&&peer.car!==c){const r=carClaim(peer,c,d);if(r!==true){send(peer.socket,JSON.stringify({t:'d',c,o:typeof r==='string'?r:null}));c=null}}
  else if(c){const k=cars.get(c);if(k){k.x=num(d.x);k.z=num(d.z);k.h=num(d.h)}}
- if(d.n!==undefined)peer.n=String(d.n||'Player').replace(/[<>&"]/g,'').slice(0,20);
+ if(d.n!==undefined){const candidate=normalizePlayerName(d.n);peer.n=validPlayerName(candidate)?candidate:'لاعب'}
  if(d.st!==undefined)peer.st=String(d.st||'thobe').replace(/[^a-z]/g,'').slice(0,10);
- const av=d.av&&typeof d.av==='object'?{height:Math.max(.85,Math.min(1.15,Number(d.av.height)||1)),skin:/^#[0-9a-f]{6}$/i.test(d.av.skin)?d.av.skin:'#d9a47a',clothes:/^#[0-9a-f]{6}$/i.test(d.av.clothes)?d.av.clothes:'#3976a8',hair:/^#[0-9a-f]{6}$/i.test(d.av.hair)?d.av.hair:'#21170f',hairStyle:['short','long','none'].includes(d.av.hairStyle)?d.av.hairStyle:'short'}:null;const np={n:peer.n,st:peer.st,av,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,en:d.en===true,rpm:Math.max(0,Math.min(8000,num(d.rpm))),th:Math.max(0,Math.min(1,num(d.th)))};
+ const av=d.av&&typeof d.av==='object'?{height:Math.max(.85,Math.min(1.15,Number(d.av.height)||1)),skin:/^#[0-9a-f]{6}$/i.test(d.av.skin)?d.av.skin:'#d9a47a',clothes:/^#[0-9a-f]{6}$/i.test(d.av.clothes)?d.av.clothes:'#3976a8',hair:/^#[0-9a-f]{6}$/i.test(d.av.hair)?d.av.hair:'#21170f',hairStyle:['short','long','none'].includes(d.av.hairStyle)?d.av.hairStyle:'short'}:null;const np={uid:peer.uid||'',n:peer.n,st:peer.st,av,x:num(d.x),z:num(d.z),h:num(d.h),c,s:num(d.s),vo:d.vo===1?1:0,mk:d.mk===1?1:0,en:d.en===true,rpm:Math.max(0,Math.min(8000,num(d.rpm))),th:Math.max(0,Math.min(1,num(d.th)))};
  if(!peer.p||JSON.stringify(peer.p)!==JSON.stringify(np)){peer.p=np;dirty=true}}   // an identical presence changes nothing
 
 // A reconnecting client (same page, new socket) presents the same token: its old session is replaced and its car ownership is handed over.
-function hello(peer,k){if(typeof k!=='string'||!KEY_RE.test(k)||peer.k)return;peer.k=k;
+function hello(peer,k,uid){if(typeof k!=='string'||!KEY_RE.test(k)||peer.k)return;peer.k=k;peer.uid=typeof uid==='string'&&UID_RE.test(uid)?uid.toLowerCase():'';
  for(const o of [...peers.values()]){if(o===peer||o.k!==k)continue;
   if(o.car){const c=cars.get(o.car);if(c&&c.o===o.id){c.o=peer.id;peer.car=o.car;o.car=null}}
   if(!peer.p&&o.p)peer.p=o.p;peer.n=o.n;peer.st=o.st;
@@ -112,7 +119,7 @@ server.on('upgrade',(req,socket)=>{const key=req.headers['sec-websocket-key'];if
  if([...peers.values()].filter(p=>!p.dead).length>=MAX_PLAYERS){socket.write('HTTP/1.1 503 Service Unavailable\r\n\r\n');socket.destroy();return}
  const acc=crypto.createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
  socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+acc+'\r\n\r\n');
- const id='p'+(nid++),peer={id,socket,p:null,pt:0,car:null,k:null,n:'Player',st:'thobe',needFull:true,buf:Buffer.alloc(0),last:0,seen:Date.now()};peers.set(id,peer);
+ const id='p'+(nid++),peer={id,socket,p:null,pt:0,car:null,k:null,uid:'',n:'Player',st:'thobe',needFull:true,buf:Buffer.alloc(0),last:0,seen:Date.now()};peers.set(id,peer);
  send(socket,fullMsg(id));
  socket.on('data',d=>{peer.seen=Date.now();peer.buf=Buffer.concat([peer.buf,d]);if(peer.buf.length>16384){socket.destroy();return}let f;while((f=parse(peer))){if(f.op===8){peer.graceful=true;socket.end();return}if(f.op===9){sendRaw(socket,10,f.data);continue}if(f.op===1)onMsg(peer,f.data.toString('utf8'))}});
  const drop=()=>{if(peers.get(id)!==peer||peer.dead)return;
