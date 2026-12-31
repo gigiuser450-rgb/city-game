@@ -42,9 +42,35 @@ const PING_MS=num0(process.env.PING_MS,5000),DEAD_MS=num0(process.env.DEAD_MS,20
 const REPAIR_MS=num0(process.env.REPAIR_MS,300000),BRK_RE=/^[a-z]{1,2}\d{1,4}$/,broken=new Map(),clampv=v=>Math.max(-40,Math.min(40,num(v)));
 const MAX_PLAYERS=64,MAX_CARS=64,FULL_RESYNC_MS=10000,peers=new Map(),cars=new Map(),sentP=new Map(),sentC=new Map();let nid=1,dirty=false,lastFull=0;
 const ID_RE=/^[a-z][a-z0-9_]{0,15}$/,KEY_RE=/^[a-z0-9]{8,48}$/,UID_RE=/^[a-f0-9-]{32,36}$/i;
-const BAD_NAME_WORDS=['قحبة','شرموط','شرموطة','منيوك','كس','زب','طيز'];
-function normalizePlayerName(value){return String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\s+/g,' ').trim().slice(0,20)}
-function validPlayerName(value){const s=normalizePlayerName(value);if(!s)return false;if(/https?:\/\/|www\.|@|(?:[a-z0-9-]+\.)+(?:com|net|org|me|gg|io|sa|co)(?:\b|\/)/i.test(s))return false;if(s.replace(/\D/g,'').length>=8)return false;const words=s.toLowerCase().split(/[^\p{L}\p{N}]+/u);return !words.some(w=>BAD_NAME_WORDS.includes(w))}
+// Name moderation: normalize aggressively before checking, so spacing/symbol/diacritic tricks do not bypass phrases.
+const BAD_NAME_PHRASES=[
+ 'قحبة','شرموط','شرموطة','منيوك','كس','زب','طيز',
+ 'ابن القحبة','ابن الشرموطة','ولد القحبة','ولد الشرموطة','يا قحبة','يا شرموط','يا شرموطة',
+ 'يلعن امك','يلعن ابوك','لعن امك','لعن ابوك','امك شرموطة','ابوك شرموط','اخت امك','اخت ابوك',
+ 'كلب','يا كلب','ابن الكلب','ولد الكلب','حيوان','يا حيوان','يا حمار','حمار','بغل','خنزير',
+ 'وسخ','قذر','حقير','نجس','تافه','غبي','متخلف','منحط'
+];
+function normalizePlayerName(value){
+ let s=String(value||'').normalize('NFKC').toLowerCase()
+  .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
+  .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+  .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+ // Remove spaces, punctuation, symbols and invisible formatting characters.
+ s=s.replace(/[\\s\\p{P}\\p{S}\\p{Cf}]+/gu,'');
+ // Collapse repeated characters (e.g. كــــلــــب / ككككللللب).
+ s=s.replace(/(.)\\1+/gu,'$1');
+ return s.slice(0,80);
+}
+const BAD_NAME_NORMALIZED=BAD_NAME_PHRASES.map(normalizePlayerName).filter(Boolean);
+function validPlayerName(value){
+ const raw=String(value||'').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'').trim().slice(0,20);
+ if(!raw)return false;
+ if(/https?:\\/\\/|www\\.|@|(?:[a-z0-9-]+\\.)+(?:com|net|org|me|gg|io|sa|co)(?:\\b|\\/)/i.test(raw))return false;
+ if(raw.replace(/[^0-9٠-٩۰-۹]/g,'').length>=8)return false;
+ const compact=normalizePlayerName(raw);
+ return !BAD_NAME_NORMALIZED.some(term=>compact.includes(term));
+}
 
 // ---- WebSocket framing (RFC 6455, text frames only) ----
 function sendRaw(s,op,data){if(s.destroyed||!s.writable)return;const n=data.length;let h;
@@ -129,4 +155,4 @@ server.on('upgrade',(req,socket)=>{const key=req.headers['sec-websocket-key'];if
 setInterval(tick,100);
 setInterval(()=>{const now=Date.now();for(const p of peers.values()){if(p.dead)continue;if(now-p.seen>DEAD_MS){try{p.socket.destroy()}catch(e){}}else sendRaw(p.socket,9,Buffer.alloc(0))}},PING_MS);
 if(require.main===module)server.listen(PORT,()=>console.log('Game server running on port '+PORT));
-module.exports={server,peers,cars};
+module.exports={server,peers,cars,normalizePlayerName,validPlayerName};
