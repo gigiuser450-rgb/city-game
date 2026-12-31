@@ -857,8 +857,8 @@ prevCar=cid;ROOM.presence(d).catch(()=>{});if(d.tu)lastTowDrop=null}
 // v25: server car registry -> local cars. own = id of the remote driver; parked cars are placed once per server version.
 const NETB={tx:0,rx:0},PINGAT={};let NETRTT=null;
 let MYID='',NETCARS=[],NETP=new Map(),NETC=new Map(),LASTSIG='',LASTSENT=0,LASTSTATIC='',PINGN=0,PONGN=0,NETMODE=0,WSX=null,WSR=0,WSTRY=0,WSCONN=0,ROOMSTART=0;
-function netCars(){for(const c of cars)c.own=null;for(const q of NETCARS){const cr=CARMAP.get(q.c);if(!cr||cr.nogo)continue;
-if(q.o&&q.o!==MYID)cr.own=q.o;
+function netCars(){for(const c of cars){c.own=null;c.visible=true}for(const q of NETCARS){const cr=CARMAP.get(q.c);if(!cr||cr.nogo)continue;
+if(q.o&&q.o!==MYID){cr.own=q.o;const owner=NETP.get(q.o);if(owner&&owner.uid&&VOICE.isBlocked(owner.uid))cr.visible=false;}
 if(!q.o&&cr.sv!==q.v){if(cr!==car&&cr!==riding&&q.m!==MYID){cr.position.set(q.x,H(q.x,q.z),q.z);cr.rotation.y=q.h;cr.h=q.h;cr.vd=q.h;cr.s=0;cr.rm=0}cr.sv=q.v}}}
 // v25: server refused our claim of a car somebody else is driving: step out WITHOUT touching the car, clear animation state, no retry for 2s
 function netRebuild(){PEERS=[];for(const[id,p]of NETP)PEERS.push({peer:id,isMe:false,kind:'viewer',presence:p});NETCARS=[...NETC.values()];window.NETN=NETP.size+1}
