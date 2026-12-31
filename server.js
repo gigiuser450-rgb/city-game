@@ -44,29 +44,29 @@ const MAX_PLAYERS=64,MAX_CARS=64,FULL_RESYNC_MS=10000,peers=new Map(),cars=new M
 const ID_RE=/^[a-z][a-z0-9_]{0,15}$/,KEY_RE=/^[a-z0-9]{8,48}$/,UID_RE=/^[a-f0-9-]{32,36}$/i;
 // Name moderation: normalize aggressively before checking, so spacing/symbol/diacritic tricks do not bypass phrases.
 const BAD_NAME_PHRASES=[
- 'قحبة','شرموط','شرموطة','منيوك','كس','زب','طيز',
+ 'قحبة','حقبه','شرموط','شرموطة','منيوك','كس','زب','طيز',
  'ابن القحبة','ابن الشرموطة','ولد القحبة','ولد الشرموطة','يا قحبة','يا شرموط','يا شرموطة',
- 'يلعن امك','يلعن ابوك','لعن امك','لعن ابوك','امك شرموطة','ابوك شرموط','اخت امك','اخت ابوك',
+ 'العن امك','العن ابوك','يلعن امك','يلعن ابوك','لعن امك','لعن ابوك',
+ 'كسمك','كس امك','كس ابوك','امك شرموطة','ابوك شرموط','اخت امك','اخت ابوك',
+ 'ابن العاهرة','ابن العطره','ولد العاهرة','يا عاهرة',
  'كلب','يا كلب','ابن الكلب','ولد الكلب','حيوان','يا حيوان','يا حمار','حمار','بغل','خنزير',
  'وسخ','قذر','حقير','نجس','تافه','غبي','متخلف','منحط'
 ];
 function normalizePlayerName(value){
  let s=String(value||'').normalize('NFKC').toLowerCase()
-  .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'')
+  .replace(/[\u064B-\u065F\u0670\u0640]/g,'')
   .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي')
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
   .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
- // Remove spaces, punctuation, symbols and invisible formatting characters.
- s=s.replace(/[\\s\\p{P}\\p{S}\\p{Cf}]+/gu,'');
- // Collapse repeated characters (e.g. كــــلــــب / ككككللللب).
- s=s.replace(/(.)\\1+/gu,'$1');
+ s=s.replace(/[\s\p{P}\p{S}\p{Cf}]+/gu,'');
+ s=s.replace(/(.)\1+/gu,'$1');
  return s.slice(0,80);
 }
 const BAD_NAME_NORMALIZED=BAD_NAME_PHRASES.map(normalizePlayerName).filter(Boolean);
 function validPlayerName(value){
- const raw=String(value||'').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'').trim().slice(0,20);
+ const raw=String(value||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').trim().slice(0,20);
  if(!raw)return false;
- if(/https?:[/][/]|www[.]|@|(?:[a-z0-9-]+[.])+(?:com|net|org|me|gg|io|sa|co)(?:\\b|[/])/i.test(raw))return false;
+ if(/https?:[/][/]|www[.]|@|(?:[a-z0-9-]+[.])+(?:com|net|org|me|gg|io|sa|co)(?:\b|[/])/i.test(raw))return false;
  if(raw.replace(/[^0-9٠-٩۰-۹]/g,'').length>=8)return false;
  const compact=normalizePlayerName(raw);
  return !BAD_NAME_NORMALIZED.some(term=>compact.includes(term));
