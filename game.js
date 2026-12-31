@@ -1501,7 +1501,7 @@ function makeInteriorMarker(pos,label){
  const group=new THREE.Group();group.position.copy(pos);scene.add(group);
  const disk=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,.055,24),new THREE.MeshBasicMaterial({color:0x19d9c2,transparent:true,opacity:.22,depthWrite:false}));disk.position.y=.06;group.add(disk);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(.92,.075,8,28),new THREE.MeshBasicMaterial({color:0x55ffe2,transparent:true,opacity:.95}));ring.rotation.x=Math.PI/2;ring.position.y=.13;group.add(ring);
- const canvas=document.createElement('canvas');canvas.width=256;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(8,22,28,.82)';ctx.beginPath();ctx.roundRect(8,8,240,80,20);ctx.fill();ctx.font='bold 42px Tahoma,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';ctx.fillText(label,128,49);
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(8,22,28,.82)';ctx.fillRect(8,8,240,80);ctx.font='bold 42px Tahoma,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';ctx.fillText(label,128,49);
  const texture=new THREE.CanvasTexture(canvas);texture.minFilter=THREE.LinearFilter;
  const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));sprite.position.set(0,2.15,0);sprite.scale.set(2.5,.94,1);group.add(sprite);
  return {group,ring};
