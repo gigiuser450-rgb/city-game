@@ -66,7 +66,7 @@ const BAD_NAME_NORMALIZED=BAD_NAME_PHRASES.map(normalizePlayerName).filter(Boole
 function validPlayerName(value){
  const raw=String(value||'').normalize('NFKC').replace(/[\\u064B-\\u065F\\u0670\\u0640]/g,'').trim().slice(0,20);
  if(!raw)return false;
- if(/https?:\\/\\/|www\\.|@|(?:[a-z0-9-]+\\.)+(?:com|net|org|me|gg|io|sa|co)(?:\\b|\\/)/i.test(raw))return false;
+ if(/https?:[/][/]|www[.]|@|(?:[a-z0-9-]+[.])+(?:com|net|org|me|gg|io|sa|co)(?:\\b|[/])/i.test(raw))return false;
  if(raw.replace(/[^0-9٠-٩۰-۹]/g,'').length>=8)return false;
  const compact=normalizePlayerName(raw);
  return !BAD_NAME_NORMALIZED.some(term=>compact.includes(term));
