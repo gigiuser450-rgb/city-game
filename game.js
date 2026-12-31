@@ -681,9 +681,10 @@ nf.type='bandpass';nf.frequency.value=tk?760:1050;nf.Q.value=.7;ng.gain.value=tk
 mod.frequency.value=tk?8:11;mgain.gain.value=.025;mod.connect(mgain);mgain.connect(out.gain);
 osc.connect(filter);harm.connect(filter);filter.connect(out);noise.connect(nf);nf.connect(ng);ng.connect(out);out.connect(mg);
 const nodes=[osc,harm,noise,mod];for(const n of nodes)n.start(t);starterVoice={out,nodes}}
+const ENGINE_START_CLIP=new Audio('engine-start-short.mp3');ENGINE_START_CLIP.preload='auto';ENGINE_START_CLIP.volume=.5;
 function startEng(c){if(!AC||!c)return false;loadEng();if(c.ign){E.hold=0;return true}if(c.igBusy)return false;
 if(c.fuel<=0||c.hp<=0||c.wreck)return false;
-const tk=!!c.tk,duration=tk ? 1.05 : (c.cid==='sd1' ? .7 : .84),failed=c.hp<30&&R()<.3,token=++starterToken;c.igBusy=1;E.hold=1;crankSound(c,duration);
+const tk=!!c.tk,duration=tk ? 1.05 : (c.cid==='sd1' ? .7 : .84),failed=c.hp<30&&R()<.3,token=++starterToken;c.igBusy=1;E.hold=1;try{ENGINE_START_CLIP.pause();ENGINE_START_CLIP.currentTime=0;const p=ENGINE_START_CLIP.play();if(p&&p.catch)p.catch(()=>crankSound(c,duration))}catch(e){crankSound(c,duration)}
 starterTimer=setTimeout(()=>{if(token!==starterToken)return;starterTimer=0;const stillValid=car===c&&c.igBusy&&c.fuel>0&&c.hp>0&&!c.wreck;c.igBusy=0;fadeStarter();
 if(stillValid&&!failed){c.ign=1;c.rpm=900;E.blendStart=AC.currentTime;E.hold=0}else{E.hold=1;if(stillValid&&failed)toast('⚠️ لم يشتغل المحرك، جرّب مرة أخرى',2)}},duration*1000);return true}
 function cancelEngineStart(c){starterToken++;if(starterTimer){clearTimeout(starterTimer);starterTimer=0}if(c)c.igBusy=0;fadeStarter();E.hold=1}
@@ -829,7 +830,20 @@ function towAction(){const c=car;if(!c||!c.flatbed||!c.towPlatform||c.towBusy)re
 const q=nearestTowTarget(c);if(!q){toast('ارجع بالسطحة حتى تصبح السيارة خلف المنصة',2);return}c.towBusy=1;c.towLoading=q;c.towedCar=q;q.towedBy=c.cid;q.s=0;c.towProgress=0;c.towStart=q.position.clone();c.towTarget=-.22}
 const TOWB=document.getElementById('tow');TOWB.addEventListener('pointerdown',e=>{e.preventDefault();towAction()});
 
-function addExhaustKit(c){const metal=new THREE.MeshStandardMaterial({color:0x747b83,metalness:.92,roughness:.28}),flameMat=new THREE.MeshBasicMaterial({color:0xff8a22,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});c.exhaustFlames=[];c.exhaustPoints=[];const pts=c.tk?[[.72,.48,-5.02]]:[[-.58,.43,-2.38],[.58,.43,-2.38]];for(const [x,y,z] of pts){const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.105,.13,.3,12),metal);pipe.rotation.x=Math.PI/2;pipe.position.set(x,y,z);c.add(pipe);const lip=new THREE.Mesh(new THREE.TorusGeometry(.105,.018,6,14),metal);lip.position.set(x,y,z-.16);c.add(lip);const f=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,8),flameMat.clone());f.rotation.x=-Math.PI/2;f.position.set(x,y,z-.36);f.visible=false;c.add(f);c.exhaustFlames.push(f);c.exhaustPoints.push([x,y,z-.18])}}
+function addExhaustKit(c){
+ const metal=new THREE.MeshStandardMaterial({color:0x929ba4,metalness:.94,roughness:.24}),dark=new THREE.MeshStandardMaterial({color:0x30363d,metalness:.82,roughness:.38}),flameMat=new THREE.MeshBasicMaterial({color:0xff8a22,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});
+ c.exhaustFlames=[];c.exhaustPoints=[];const kit=new THREE.Group();c.add(kit);c.exhaustVisual=kit;
+ const truck=!!c.tk,baseZ=truck?-4.48:-1.92,baseY=truck?.34:.27;
+ const can=new THREE.Mesh(new THREE.CylinderGeometry(truck?.17:.145,truck?.17:.145,truck?.78:.62,14),dark);can.rotation.x=Math.PI/2;can.position.set(truck?.28:0,baseY,baseZ);can.castShadow=true;kit.add(can);
+ const pts=truck?[[.72,.48,-5.02]]:[[-.58,.43,-2.38],[.58,.43,-2.38]];
+ for(const [x,y,z] of pts){
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.34,10),dark);neck.rotation.x=Math.PI/2;neck.position.set(x,y,z+.22);kit.add(neck);
+  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.42,12),metal);pipe.rotation.x=Math.PI/2;pipe.position.set(x,y,z-.015);pipe.castShadow=true;kit.add(pipe);
+  const lip=new THREE.Mesh(new THREE.TorusGeometry(.092,.018,7,16),metal);lip.position.set(x,y,z-.23);kit.add(lip);
+  const inner=new THREE.Mesh(new THREE.CylinderGeometry(.057,.057,.012,12),dark);inner.rotation.x=Math.PI/2;inner.position.set(x,y,z-.235);kit.add(inner);
+  const f=new THREE.Mesh(new THREE.ConeGeometry(.105,.48,8),flameMat.clone());f.rotation.x=-Math.PI/2;f.position.set(x,y,z-.36);f.visible=false;kit.add(f);c.exhaustFlames.push(f);c.exhaustPoints.push([x,y,z-.18]);
+ }
+}
 
 
 function sendPres(t){if(!ROOM||!ME||t-lastPS<.15)return;lastPS=t;const c=car,o=c||P,cid=c&&c.cid&&!c.nogo?c.cid:null;
