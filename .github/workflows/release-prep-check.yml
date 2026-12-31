@@ -1,0 +1,34 @@
+name: Release preparation checks
+
+on:
+  push:
+    branches: [release-prep-privacy-identity]
+  pull_request:
+    branches: [main]
+
+jobs:
+  node-22-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax and package settings
+        run: |
+          node --check server.js
+          node --check game.js
+          node --test tests/name-moderation.test.js
+          node -e "const p=require('./package.json'); if(p.dependencies.three!=='0.128.0') process.exit(1); if(!p.engines.node.includes('22')) process.exit(1)"
+      - name: Smoke-test server pages and ICE config
+        run: |
+          node server.js >/tmp/city-game.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:3000/rtc-config >/tmp/rtc-config.json; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/privacy | grep -q 'سياسة الخصوصية'
+          curl -fsS http://127.0.0.1:3000/terms | grep -q 'شروط الاستخدام'
+          node -e "const c=require('/tmp/rtc-config.json'); if(!Array.isArray(c.iceServers)||!c.iceServers.length) process.exit(1)"
