@@ -1173,7 +1173,7 @@ window.NETN=0;
 function startWS(){return new Promise(res=>{try{const qs=new URLSearchParams(location.search).get('ws');if(!qs&&(!/^https?:$/.test(location.protocol)||/claude|anthropic/i.test(location.host))){res(false);return}
 const url=qs||((location.protocol==='https:'?'wss://':'ws://')+location.host);if(WSX||WSCONN){res(!!WSX);return}WSCONN=1;const ws=new WebSocket(url);let ok=false;const to=setTimeout(()=>{if(!ok){try{ws.close()}catch(e){}}},3500);
 const fail=()=>{WSCONN=0;res(false)};
-ws.onopen=()=>{ok=true;clearTimeout(to);WSCONN=0;{const _s=ws.send.bind(ws);ws.send=d=>{NETB.tx+=d.length;return _s(d)}}WSX=ws;WSTRY=0;NETMODE=1;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();LASTSTATIC='';LASTSIG='';LASTSENT=0;ws.send(JSON.stringify({t:'h',k:NETKEY,uid:DEVICE_ID}));
+ws.onopen=()=>{ok=true;clearTimeout(to);WSCONN=0;{const _s=ws.send.bind(ws);ws.send=d=>{NETB.tx+=d.length;return _s(d)}}WSX=ws;fetch('/rtc-config',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(c=>{if(c&&Array.isArray(c.iceServers))VOICE.setIce(c.iceServers)}).catch(()=>{});WSTRY=0;NETMODE=1;PEERS=[];NETCARS=[];NETP.clear();NETC.clear();LASTSTATIC='';LASTSIG='';LASTSENT=0;ws.send(JSON.stringify({t:'h',k:NETKEY,uid:DEVICE_ID}));
 ROOM={presence:o=>{const nop={catch(){}};if(ws.readyState!==1)return nop;const now=performance.now(),m=Object.assign({},o),stat=o.n+'|'+o.st;
 if(stat===LASTSTATIC){delete m.n;delete m.st}                       // name + look are sent only when they change
 m.vo=VOICE.vo;m.mk=VOICE.mk;const sig=m.x+','+m.z+','+m.h+','+m.s+','+m.c+','+m.vo+','+m.mk+','+m.en+','+m.rpm+','+m.th+','+JSON.stringify(m.tw||null)+','+JSON.stringify(m.tu||null);
