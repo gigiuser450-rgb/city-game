@@ -1483,6 +1483,86 @@ function engOff(){
  if(tbg)tbg.gain.setTargetAtTime(0,t,.08);
 }
 
+
+// ================= v27: one isolated enterable interior =================
+const interiors=[{
+ id:"starter-shop",
+ exteriorPos:new THREE.Vector3(27.3816,0,-70.3361),
+ interiorPos:new THREE.Vector3(320,-149.95,324.25),
+ returnPos:new THREE.Vector3(27.3816,0,-68.6361),
+ savedExterior:null,
+ room:{x:320,z:320,half:6,floorY:-150}
+}];
+let INTERIOR_ACTIVE=false,interiorBusy=false,interiorSnapCamera=false;
+const INTERIOR_ROOM=interiors[0].room;
+const interiorWalls=[];
+function interiorBox(w,h,d,x,y,z,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);interiorWalls.push(m);return m}
+function makeInteriorMarker(pos,label){
+ const group=new THREE.Group();group.position.copy(pos);scene.add(group);
+ const disk=new THREE.Mesh(new THREE.CylinderGeometry(1.12,1.12,.055,24),new THREE.MeshBasicMaterial({color:0x19d9c2,transparent:true,opacity:.22,depthWrite:false}));disk.position.y=.06;group.add(disk);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.92,.075,8,28),new THREE.MeshBasicMaterial({color:0x55ffe2,transparent:true,opacity:.95}));ring.rotation.x=Math.PI/2;ring.position.y=.13;group.add(ring);
+ const canvas=document.createElement('canvas');canvas.width=256;canvas.height=96;const ctx=canvas.getContext('2d');ctx.fillStyle='rgba(8,22,28,.82)';ctx.beginPath();ctx.roundRect(8,8,240,80,20);ctx.fill();ctx.font='bold 42px Tahoma,Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#ffffff';ctx.fillText(label,128,49);
+ const texture=new THREE.CanvasTexture(canvas);texture.minFilter=THREE.LinearFilter;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false}));sprite.position.set(0,2.15,0);sprite.scale.set(2.5,.94,1);group.add(sprite);
+ return {group,ring};
+}
+const outsidePortal=makeInteriorMarker(interiors[0].returnPos,"دخول");
+const insidePortal=makeInteriorMarker(interiors[0].interiorPos,"خروج");insidePortal.group.visible=false;
+{
+ const wall=new THREE.MeshStandardMaterial({color:0xc4b39b,roughness:.88}),floor=new THREE.MeshStandardMaterial({color:0x65584c,roughness:.95}),ceiling=new THREE.MeshStandardMaterial({color:0x343b43,roughness:.9}),trim=new THREE.MeshStandardMaterial({color:0x6b4932,roughness:.75});
+ const x=INTERIOR_ROOM.x,z=INTERIOR_ROOM.z,y=INTERIOR_ROOM.floorY;
+ interiorBox(12.2,.2,12.2,x,y-.1,z,floor);
+ interiorBox(.25,4,12,x-6,-148,z,wall);interiorBox(.25,4,12,x+6,-148,z,wall);
+ interiorBox(12,4,.25,x,-148,z-6,wall);
+ interiorBox(4.55,4,.25,x-3.725,-148,z+6,wall);interiorBox(4.55,4,.25,x+3.725,-148,z+6,wall);
+ interiorBox(2.9,.45,.25,x,-146.225,z+6,trim);
+ interiorBox(12.3,.2,12.3,x,-145.9,z,ceiling);
+ const table=new THREE.Mesh(new THREE.BoxGeometry(2.4,.16,1.1),new THREE.MeshStandardMaterial({color:0x704b32,roughness:.7}));table.position.set(x,-148.75,z-1.2);scene.add(table);
+ const legMat=new THREE.MeshStandardMaterial({color:0x34261e,roughness:.8});
+ for(const dx of[-1,1])for(const dz of[-.4,.4]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.8,.12),legMat);leg.position.set(x+dx,-149.2,z-1.2+dz);scene.add(leg)}
+ const lamp=new THREE.PointLight(0xffd9a0,1.25,18);lamp.position.set(x,-146.8,z);scene.add(lamp);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshBasicMaterial({color:0xffe0a3}));glow.position.copy(lamp.position);scene.add(glow);
+}
+const interiorFade=document.createElement('div');interiorFade.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:1000;transition:opacity 150ms linear';document.body.appendChild(interiorFade);
+const interiorBtn=document.createElement('button');interiorBtn.type='button';interiorBtn.textContent='🚪 دخول';interiorBtn.style.cssText='position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);transform:translateX(-50%);z-index:30;display:none;padding:14px 28px;border:2px solid rgba(255,255,255,.35);border-radius:28px;background:#087f79;color:#fff;font:700 18px system-ui;box-shadow:0 4px 18px rgba(0,0,0,.35);touch-action:manipulation';document.body.appendChild(interiorBtn);
+function toggleInterior(){
+ if(interiorBusy||car||riding)return;
+ const it=interiors[0],p=INTERIOR_ACTIVE?it.interiorPos:it.returnPos;
+ if(Math.hypot(P.position.x-p.x,P.position.z-p.z)>3.25)return;
+ interiorBusy=true;interiorFade.style.opacity='1';
+ setTimeout(()=>{
+  if(INTERIOR_ACTIVE){
+   INTERIOR_ACTIVE=false;P.position.copy(it.returnPos);P.position.y=H(P.position.x,P.position.z);P.vx=0;P.vz=0;
+   outsidePortal.group.visible=true;insidePortal.group.visible=false;
+  }else{
+   it.savedExterior=P.position.clone();INTERIOR_ACTIVE=true;P.position.copy(it.interiorPos);P.vx=0;P.vz=0;
+   outsidePortal.group.visible=false;insidePortal.group.visible=true;
+  }
+  interiorSnapCamera=true;
+  setTimeout(()=>{interiorFade.style.opacity='0';setTimeout(()=>{interiorBusy=false},170)},150);
+ },150);
+}
+interiorBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();toggleInterior()});
+function updateSingleInterior(dt,tp){
+ const it=interiors[0];
+ outsidePortal.ring.scale.setScalar(1+Math.sin(T*3.2)*.055);
+ insidePortal.ring.scale.setScalar(1+Math.sin(T*3.2)*.055);
+ if(INTERIOR_ACTIVE){
+  const r=INTERIOR_ROOM;
+  P.position.x=Math.max(r.x-r.half+.55,Math.min(r.x+r.half-.55,P.position.x));
+  P.position.z=Math.max(r.z-r.half+.55,Math.min(r.z+r.half-.55,P.position.z));
+  P.position.y=r.floorY+.05;
+  tp.copy(P.position);
+  const d=Math.hypot(P.position.x-it.interiorPos.x,P.position.z-it.interiorPos.z);
+  interiorBtn.textContent='🚪 خروج';interiorBtn.style.display=d<3.25&&!interiorBusy?'block':'none';
+ }else{
+  const d=Math.hypot(P.position.x-it.returnPos.x,P.position.z-it.returnPos.z);
+  const canUse=!car&&!riding&&d<3.25;
+  interiorBtn.textContent='🚪 دخول';interiorBtn.style.display=canUse&&!interiorBusy?'block':'none';
+ }
+}
+// ================= end single interior =================
+
 function loop0(){requestAnimationFrame(loop);PERF.frame();const dt=Math.min(clock.getDelta(),.05);pollGamepad(dt);if(gpActive&&Math.abs(gpLookX)+Math.abs(gpLookY)>.12){camYaw-=gpLookX*dt*2.2;camPitch=Math.max(.05,Math.min(1.1,camPitch+gpLookY*dt*1.8))}T+=dt;exhaustUpd();apUpd(dt);datsunWheelUpd(dt);animUpd(dt);hoodUpd(dt);
 let ix=(keys.KeyD?1:0)-(keys.KeyA?1:0)+joy.x,iy=(keys.KeyW?1:0)-(keys.KeyS?1:0)+joy.y;const l=Math.hypot(ix,iy);if(l>1){ix/=l;iy/=l}if(EA.mode||engineView){ix=0;iy=0}
 let tp;
@@ -1500,11 +1580,13 @@ const vd=car.vd===undefined?car.h:car.vd;car.position.x+=Math.sin(vd)*car.s*dt;c
 if(did===null){const d=((car.h-camYaw+PI)%(2*PI)+2*PI)%(2*PI)-PI;camYaw+=d*dt*1.6}
 act.style.display='block';act.textContent='🚶 نزول';sp.textContent='';dashUpd()}
 npcUpd(dt);trafficUpd(dt);towFrame(dt);if(riding)rideUpd(dt);
+updateSingleInterior(dt,tp);
 const inInterior=!car&&INTERIORS.some(b=>tp.x>b.x0&&tp.x<b.x1&&tp.z>b.z0&&tp.z<b.z1),dist=car?CFG.cam:(inInterior?1.55:Math.max(3.5,CFG.cam*.48)),f=[Math.sin(camYaw),Math.cos(camYaw)],cd=Math.cos(camPitch);
 const want=new THREE.Vector3(tp.x-f[0]*dist*cd,tp.y+(car?1.8:1.35)+dist*Math.sin(camPitch),tp.z-f[1]*dist*cd);want.y=Math.max(want.y,H(want.x,want.z)+1);
 if(engineView){const c=engineView;c.updateMatrixWorld(true);const a=camYaw-c.h,eye=c.localToWorld(new THREE.Vector3(Math.sin(a)*3.8,1.2+camPitch*1.2,1.6+Math.cos(a)*3.8)),focus=c.localToWorld(new THREE.Vector3(0,1.28,1.55));want.copy(eye);cp.copy(focus);cam.fov+=(48-cam.fov)*Math.min(1,dt*4)}
 else{cp.set(tp.x,tp.y+(car?1.8:1.3),tp.z);cam.fov+=((62+(car?Math.abs(car.s)*.35:0))-cam.fov)*Math.min(1,dt*4)}
-cam.updateProjectionMatrix();cam.position.lerp(want,1-Math.pow(.002,dt));cam.lookAt(cp);
+if(INTERIOR_ACTIVE){want.y=tp.y+1.6;cp.set(tp.x,tp.y+1.25,tp.z)}
+cam.updateProjectionMatrix();if(interiorSnapCamera){cam.position.copy(want);interiorSnapCamera=false}else cam.position.lerp(want,1-Math.pow(.002,dt));cam.lookAt(cp);
 sun.position.set(tp.x+80,100,tp.z+40);sun.target.position.copy(tp);sunMesh.position.copy(cam.position).addScaledVector(sunDir,480);
 dustUpd(dt);ren.render(scene,cam);PERF.end()}
 
