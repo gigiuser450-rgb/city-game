@@ -95,7 +95,7 @@ for(let i=0;i<8;i++)for(let j=0;j<16;j++){x.fillStyle=RS()<.35?'#ffd27a':'#26384
 const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 const bt=['#e0c9a3','#cdb08a','#efe0c0'].map(wtex),BMAT=[],TREEMAT={};
 seedRS(24024);
-const enterAt=[[-4,-3],[-2,3],[1,-3],[3,2],[4,-1]];
+const enterAt=[[-4,-3],[-2,3],[1,-3],[3,2],[4,-1],[1,1]];
 function addBuildingWall(x,y,z,w,h,d,mat,collide=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);if(collide)boxes.push({x0:x-w/2,x1:x+w/2,z0:z-d/2,z1:z+d/2});return m}
 for(let gx=-4;gx<=4;gx++)for(let gz=-4;gz<=4;gz++){
  if(!gx||!gz||(gx==-2&&gz==-1)||(gx==3&&gz==-1))continue;
@@ -1487,9 +1487,9 @@ function engOff(){
 // ================= v27: one isolated enterable interior =================
 const interiors=[{
  id:"starter-shop",
- exteriorPos:new THREE.Vector3(27.3816,0,-70.3361),
+ exteriorPos:new THREE.Vector3(26.0844,0,37.3074),
  interiorPos:new THREE.Vector3(320,-149.95,324.25),
- returnPos:new THREE.Vector3(27.3816,0,-68.6361),
+ returnPos:new THREE.Vector3(26.0844,0,39.0074),
  savedExterior:null,
  room:{x:320,z:320,half:6,floorY:-150}
 }];
