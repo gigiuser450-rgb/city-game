@@ -40,7 +40,7 @@ create index if not exists admin_bans_active_idx
 alter table public.player_reports enable row level security;
 alter table public.admin_bans enable row level security;
 
-revoke all on table public.player_reports, public.admin_bans from anon, authenticated;
+revoke all on table public.player_reports, public.admin_bans from public, anon, authenticated;
 grant select, insert, update, delete on table public.player_reports, public.admin_bans to service_role;
 
 comment on table public.player_reports is 'Player reports; backend-only access using Supabase secret key.';
