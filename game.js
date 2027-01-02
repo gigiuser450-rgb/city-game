@@ -835,7 +835,7 @@ function addExhaustKit(c){
  c.exhaustFlames=[];c.exhaustPoints=[];const kit=new THREE.Group();c.add(kit);c.exhaustVisual=kit;
  const truck=!!c.tk,baseZ=truck?-4.48:-1.92,baseY=truck?.34:.27;
  const can=new THREE.Mesh(new THREE.CylinderGeometry(truck?.17:.145,truck?.17:.145,truck?.78:.62,14),dark);can.rotation.x=Math.PI/2;can.position.set(truck?.28:0,baseY,baseZ);can.castShadow=true;kit.add(can);
- const pts=truck?[[.72,.48,-5.02]]:[[-.58,.43,-2.38],[.58,.43,-2.38]];
+ const pts=truck?[[-.72,.48,-5.02],[.72,.48,-5.02]]:(c.hx?[[.58,.43,-2.38]]:[[-.58,.43,-2.38],[.58,.43,-2.38]]);
  for(const [x,y,z] of pts){
   const neck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.34,10),dark);neck.rotation.x=Math.PI/2;neck.position.set(x,y,z+.22);kit.add(neck);
   const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.42,12),metal);pipe.rotation.x=Math.PI/2;pipe.position.set(x,y,z-.015);pipe.castShadow=true;kit.add(pipe);
