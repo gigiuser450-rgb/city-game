@@ -834,7 +834,7 @@ function addExhaustKit(c){
  const metal=new THREE.MeshStandardMaterial({color:0x929ba4,metalness:.94,roughness:.24}),dark=new THREE.MeshStandardMaterial({color:0x30363d,metalness:.82,roughness:.38}),flameMat=new THREE.MeshBasicMaterial({color:0xff8a22,transparent:true,opacity:.92,blending:THREE.AdditiveBlending,depthWrite:false});
  c.exhaustFlames=[];c.exhaustPoints=[];const kit=new THREE.Group();c.add(kit);c.exhaustVisual=kit;
  const truck=!!c.tk,baseZ=truck?-4.48:-1.92,baseY=truck?.34:.27;
- const can=new THREE.Mesh(new THREE.CylinderGeometry(truck?.17:.145,truck?.17:.145,truck?.78:.62,14),dark);can.rotation.x=Math.PI/2;can.position.set(truck?.28:0,baseY,baseZ);can.castShadow=true;kit.add(can);
+ if(!truck){const can=new THREE.Mesh(new THREE.CylinderGeometry(.145,.145,.62,14),dark);can.rotation.x=Math.PI/2;can.position.set(0,baseY,baseZ);can.castShadow=true;kit.add(can);}
  const pts=truck?[[-.72,.48,-5.02],[.72,.48,-5.02]]:(c.hx?[[.58,.43,-2.38]]:[[-.58,.43,-2.38],[.58,.43,-2.38]]);
  for(const [x,y,z] of pts){
   const neck=new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.34,10),dark);neck.rotation.x=Math.PI/2;neck.position.set(x,y,z+.22);kit.add(neck);
