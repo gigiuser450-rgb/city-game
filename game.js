@@ -1252,7 +1252,7 @@ bx(.26,.22,.18,rub,-.55,by+.12,cz-.45);bx(.05,.04,.05,red,-.5,by+.25,cz-.45);cy(
 const std=bx(.36,.12,.22,rub,.45,by+.12,cz-.3),sc=cy(.07,.14,.22,fc,.45,by+.17,cz-.3);sc.material=fc;
 const tb=new THREE.Group();const t1=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.2,14),hot),t2=new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.14,14),chr);t1.rotation.z=PI/2;t2.rotation.z=PI/2;t2.position.x=.17;tb.add(t1,t2);tb.position.set(-.6,by+.22,cz+.15);e.add(tb);
 engDetail(e,cz,by);e.vm=vm;e.fc=fc;e.std=std;e.sc=sc;e.tb=tb;return e}
-function addHood(g,kind){try{let pm=g.paintM||(g.children[0]&&g.children[0].material);if(Array.isArray(pm))pm=pm.find(m=>m&&m.color)||pm[0];if(!pm||!pm.color)pm=M(0xb4bdc9,{metalness:.5,roughness:.32,clearcoat:.8});P0=kind?[1,1.205]:[.9,1.245],C=kind?[1.9,1.185]:[1.8,1.215],P1=kind?[2.5,.975]:[2.3,.895],th=.05,dx=P1[0]-P0[0],cx=C[0]-P0[0],cy=C[1]-P0[1];
+function addHood(g,kind){try{let pm=g.paintM||(g.children[0]&&g.children[0].material);if(Array.isArray(pm))pm=pm.find(m=>m&&m.color)||pm[0];if(!pm||!pm.color)pm=M(0xb4bdc9,{metalness:.5,roughness:.32,clearcoat:.8});const P0=kind?[1,1.205]:[.9,1.245],C=kind?[1.9,1.185]:[1.8,1.215],P1=kind?[2.5,.975]:[2.3,.895],th=.05,dx=P1[0]-P0[0],cx=C[0]-P0[0],cy=C[1]-P0[1];
 const sh=new THREE.Shape();sh.moveTo(0,0);sh.quadraticCurveTo(cx,cy,dx,P1[1]-P0[1]);sh.lineTo(dx,P1[1]-P0[1]-th);sh.quadraticCurveTo(cx,cy-th,0,-th);sh.lineTo(0,0);
 const geo=new THREE.ExtrudeGeometry(sh,{depth:1.5,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:3,curveSegments:14});geo.translate(0,0,-.75);geo.rotateY(-PI/2);
 g.paintM=pm;g.paintM0=pm.color.clone();const hm=new THREE.Mesh(geo,pm);hm.castShadow=true;const hp=new THREE.Group();hp.position.set(0,P0[1],P0[0]);hp.add(hm);g.add(hp);
