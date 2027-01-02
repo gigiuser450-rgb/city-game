@@ -839,15 +839,15 @@ function addExhaustKit(c){
   // Twin under-chassis exhaust runs: engine collector, split junction, mufflers and rear outlets.
   const run=(x,y,z,len,r,mat=metal)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),mat);q.rotation.x=Math.PI/2;q.position.set(x,y,z);q.castShadow=true;kit.add(q);return q};
   const cross=(x,y,z,len,r,mat=metal)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,12),mat);q.rotation.z=Math.PI/2;q.position.set(x,y,z);q.castShadow=true;kit.add(q);return q};
-  run(0,.31,1.72,.72,.075,dark);
-  cross(0,.31,1.34,1.42,.075,dark);
+  run(0,.43,1.72,.72,.075,dark);
+  cross(0,.43,1.34,1.42,.075,dark);
   for(const x of[-.72,.72]){
-   run(x,.31,-1.78,5.95,.075,metal);
-   run(x,.31,-2.62,.82,.115,dark);
-   // Short angled riser visibly joins the underbody pipe to the tail outlet.
+   run(x,.43,-1.78,5.95,.075,metal);
+   run(x,.43,-2.62,.82,.115,dark);
+   // Raised tail connection from the underbody run to the rear outlet.
    const join=new THREE.Mesh(new THREE.CylinderGeometry(.075,.085,.38,12),metal);
-   join.position.set(x,.395,-4.78);join.rotation.x=Math.PI/2;join.castShadow=true;kit.add(join);
-   for(const z of[-3.65,-1.15]){const hanger=new THREE.Mesh(new THREE.BoxGeometry(.045,.18,.06),dark);hanger.position.set(x,.43,z);kit.add(hanger)}
+   join.position.set(x,.515,-4.78);join.rotation.x=Math.PI/2;join.castShadow=true;kit.add(join);
+   for(const z of[-3.65,-1.15]){const hanger=new THREE.Mesh(new THREE.BoxGeometry(.045,.18,.06),dark);hanger.position.set(x,.55,z);kit.add(hanger)}
   }
  }
  const pts=truck?[[-.72,.48,-5.02],[.72,.48,-5.02]]:(c.hx?[[.58,.43,-2.38]]:[[-.58,.43,-2.38],[.58,.43,-2.38]]);
